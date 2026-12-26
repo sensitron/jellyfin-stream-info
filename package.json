@@ -1,0 +1,6 @@
+{
+  "name": "jellyfin-stream-info",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
