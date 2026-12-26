@@ -31,7 +31,7 @@ public class Plugin : BasePlugin<BasePluginConfiguration>, IHasWebPages
     public override Guid Id => new("7b0f2a52-3c4e-4d0b-9a57-2f6a1c8e9d41");
 
     /// <inheritdoc />
-    public override string Description => "Zeigt im Dashboard, was jede laufende Wiedergabe wirklich macht.";
+    public override string Description => "Shows in the dashboard what every active playback is really doing.";
 
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages()
@@ -40,7 +40,7 @@ public class Plugin : BasePlugin<BasePluginConfiguration>, IHasWebPages
         yield return new PluginPageInfo
         {
             Name = "StreamInfo",
-            DisplayName = "Stream-Info",
+            DisplayName = "Stream Info",
             EmbeddedResourcePath = ns + ".Web.streamInfo.html",
             EnableInMainMenu = true,
             MenuIcon = "speed"

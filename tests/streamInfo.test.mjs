@@ -3,9 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    REASONS, activeSessions, buildCard, formatBitrate, formatDuration, formatSize, hardwareText,
-    playMethod, progress, reasonTexts, titleText, videoRangeText
+    REASON_KEYS, STRINGS, activeSessions, audioCodecText, buildCard, burnIn, formatBitrate, formatDuration, formatSize,
+    hardwareText, languageName, playMethod, progress, reasonTexts, settleSession, subtitleText, titleText, uiLanguage, videoRangeText
 } from '../Jellyfin.Plugin.StreamInfo/Web/streamInfo.js';
+import { readFileSync } from 'node:fs';
 
 const video = (extra = {}) => ({
     Type: 'Video', Index: 0, Codec: 'hevc', Width: 3840, Height: 2160, BitRate: 64200000, Profile: 'Main 10', Level: 153,
@@ -36,7 +37,7 @@ const rows = (card) => Object.fromEntries([...card.essentials, ...card.groups.fl
     .map((r) => [r.label, r.value]));
 
 test('Methode aus PlayMethod und TranscodingInfo', () => {
-    const kind = (PlayMethod, info, hasVideo = true) => playMethod({ PlayState: { PlayMethod }, TranscodingInfo: info }, hasVideo).label;
+    const kind = (PlayMethod, info, hasVideo = true) => playMethod({ PlayState: { PlayMethod }, TranscodingInfo: info }, hasVideo, 'de').label;
     assert.equal(kind('DirectPlay'), 'Direct Play');
     assert.equal(kind('DirectPlay', transcoding()), 'Direct Play');
     assert.equal(kind('Transcode', transcoding()), 'Transkodierung');
@@ -52,27 +53,27 @@ test('Methode aus PlayMethod und TranscodingInfo', () => {
 });
 
 test('alle TranscodeReason-Werte sind deutsch, Unbekanntes bleibt roh', () => {
-    assert.equal(Object.keys(REASONS).length, 28);
-    assert.deepEqual(reasonTexts(['DirectPlayError', 'NeuerGrund']), [REASONS.DirectPlayError, 'NeuerGrund']);
-    assert.deepEqual(reasonTexts('AudioIsExternal, VideoLevelNotSupported'), [REASONS.AudioIsExternal, REASONS.VideoLevelNotSupported]);
+    assert.equal(REASON_KEYS.length, 28);
+    assert.deepEqual(reasonTexts(['DirectPlayError', 'NeuerGrund'], 'de'), [STRINGS.de.DirectPlayError, 'NeuerGrund']);
+    assert.deepEqual(reasonTexts('AudioIsExternal, VideoLevelNotSupported', 'de'), [STRINGS.de.AudioIsExternal, STRINGS.de.VideoLevelNotSupported]);
     assert.deepEqual(reasonTexts(undefined), []);
 });
 
 test('Hardware', () => {
-    assert.equal(hardwareText('none'), 'Prozessor');
-    assert.equal(hardwareText(undefined), 'Prozessor');
-    assert.equal(hardwareText('qsv'), 'Grafikeinheit (Intel Quick Sync)');
-    assert.equal(hardwareText('vaapi'), 'Grafikeinheit (VA-API)');
-    assert.equal(hardwareText('nvenc'), 'Grafikeinheit (NVIDIA NVENC)');
-    assert.equal(hardwareText('neu'), 'Grafikeinheit (neu)');
+    assert.equal(hardwareText('none', 'de'), 'Prozessor');
+    assert.equal(hardwareText(undefined, 'de'), 'Prozessor');
+    assert.equal(hardwareText('qsv', 'de'), 'Grafikeinheit (Intel Quick Sync)');
+    assert.equal(hardwareText('vaapi', 'de'), 'Grafikeinheit (VA-API)');
+    assert.equal(hardwareText('nvenc', 'de'), 'Grafikeinheit (NVIDIA NVENC)');
+    assert.equal(hardwareText('neu', 'de'), 'Grafikeinheit (neu)');
 });
 
 test('Formatierung', () => {
-    assert.equal(formatBitrate(67700000), '67.7 Mbps');
+    assert.equal(formatBitrate(67700000, 'de'), '67,7 Mbps');
     assert.equal(formatBitrate(768000), '768 Kbps');
     assert.equal(formatBitrate(0), '');
     assert.equal(formatBitrate(undefined), '');
-    assert.equal(formatSize(83.1 * 1024 ** 3), '83.1 GiB');
+    assert.equal(formatSize(83.1 * 1024 ** 3, 'de'), '83,1 GiB');
     assert.equal(formatDuration(3725), '1:02:05');
     assert.equal(formatDuration(65), '1:05');
     assert.equal(formatDuration(NaN), '');
@@ -80,7 +81,7 @@ test('Formatierung', () => {
 
 test('Dynamikumfang', () => {
     assert.equal(videoRangeText(video()), 'Dolby Vision Profile 8.1 (HDR10)');
-    assert.equal(videoRangeText(video({ VideoDoViTitle: undefined, VideoRangeType: 'DOVIWithEL', DvProfile: 7 })), 'Dolby Vision Profil 7');
+    assert.equal(videoRangeText(video({ VideoDoViTitle: undefined, VideoRangeType: 'DOVIWithEL', DvProfile: 7 }), 'de'), 'Dolby Vision Profil 7');
     assert.equal(videoRangeText(video({ VideoDoViTitle: undefined, VideoRangeType: 'HDR10' })), 'HDR10');
     assert.equal(videoRangeText(video({ VideoDoViTitle: undefined, VideoRangeType: 'HDR10Plus' })), 'HDR10+');
     assert.equal(videoRangeText(video({ VideoDoViTitle: undefined, VideoRangeType: 'Unknown', VideoRange: 'Unknown' })), '');
@@ -88,18 +89,18 @@ test('Dynamikumfang', () => {
 
 test('Karte: Hardware-Transkodierung einer Dolby-Vision-Quelle (nur Fixture)', () => {
     const item = { MediaSources: [{ Id: 'i1', Container: 'mkv', Size: 83.1 * 1024 ** 3, Bitrate: 69000000, MediaStreams: session().NowPlayingItem.MediaStreams }] };
-    const card = buildCard(session({ TranscodingInfo: transcoding() }), item);
+    const card = buildCard(session({ TranscodingInfo: transcoding() }), item, 'de');
     const r = rows(card);
     assert.equal(card.badge.label, 'Transkodierung');
     assert.equal(r.Video, 'HEVC 3840×2160 Dolby Vision Profile 8.1 (HDR10) → H264 1920×1080');
     assert.equal(r.Audio, 'Deutsch: EAC3 6 Ch → AAC 2 Ch');
-    assert.equal(r.Zielcodecs, 'H264, AAC, 2 Ch, 8.0 Mbps');
-    assert.equal(r.Bitrate, 'Datei 69.0 Mbps, Video 64.2 Mbps → Ziel 8.0 Mbps');
+    assert.equal(r.Zielcodecs, 'H264, AAC, 2 Ch, 8,0 Mbps');
+    assert.equal(r.Bitrate, 'Datei 69,0 Mbps, Video 64,2 Mbps → Ziel 8,0 Mbps');
     assert.equal(r.Hardware, 'Grafikeinheit (Intel Quick Sync)');
-    assert.equal(r['Fortschritt / Geschwindigkeit'], '25.0% / 60 fps (2.50x)');
+    assert.equal(r['Fortschritt / Geschwindigkeit'], '25,0% / 60 fps (2,50x)');
     assert.equal(r.Vorsprung, '20:00 vor der Wiedergabe');
-    assert.equal(r.Container, 'mkv, 83.1 GiB, 69.0 Mbps');
-    assert.equal(r['Video Attribute'], '64.2 Mbps, 23.98 fps');
+    assert.equal(r.Container, 'mkv, 83,1 GiB, 69,0 Mbps');
+    assert.equal(r['Video Attribute'], '64,2 Mbps, 23,98 fps');
     assert.equal(r['Audio Attribute'], '768 Kbps');
     assert.equal(r['Video Profil'], 'Main 10, Lv 153');
     assert.equal(r['Video Farben'], 'bt2020nc(m), bt2020(p), smpte2084(t)');
@@ -109,19 +110,19 @@ test('Karte: Hardware-Transkodierung einer Dolby-Vision-Quelle (nur Fixture)', (
 test('Karte: gewählte Tonspur und Untertitel', () => {
     const s = session();
     s.PlayState = { ...s.PlayState, PlayMethod: 'DirectPlay', AudioStreamIndex: 2, SubtitleStreamIndex: 3 };
-    const r = rows(buildCard(s));
+    const r = rows(buildCard(s, undefined, 'de'));
     assert.equal(r.Audio, 'Englisch: TRUEHD 8 Ch');
     assert.equal(r.Untertitel, 'Deutsch, PGSSUB');
     // Ohne Item-Abruf keine Gesamtbitrate der Datei.
-    assert.equal(r.Bitrate, 'Video 64.2 Mbps (gilt unverändert für die Wiedergabe)');
+    assert.equal(r.Bitrate, 'Video 64,2 Mbps (gilt unverändert für die Wiedergabe)');
 });
 
 test('Karte: Remux mit Dolby Vision weist auf mögliches Entfernen hin (nur Fixture)', () => {
-    const card = buildCard(session({ TranscodingInfo: transcoding({ IsVideoDirect: true, IsAudioDirect: true, Framerate: 900 }) }));
+    const card = buildCard(session({ TranscodingInfo: transcoding({ IsVideoDirect: true, IsAudioDirect: true, Framerate: 900 }) }), undefined, 'de');
     assert.equal(card.badge.label, 'Remuxen');
     assert.match(card.note, /Dolby-Vision/);
     assert.equal(rows(card).Hardware, undefined);
-    assert.equal(rows(card).Fortschritt, '25.0%');
+    assert.equal(rows(card).Fortschritt, '25,0%');
     assert.equal(rows(card).Zielcodecs, 'H264 (direct), AAC (direct), 2 Ch');
 });
 
@@ -158,9 +159,183 @@ test('Musik ohne Videospur: Audio-Transkodierung ohne Video- und Hardwarezeile (
         NowPlayingItem: { Id: 'm', Name: 'Titel', Type: 'Audio', MediaType: 'Audio', MediaStreams: [audio(0, { Codec: 'flac' })] },
         PlayState: { PlayMethod: 'Transcode', AudioStreamIndex: 0 },
         TranscodingInfo: { AudioCodec: 'aac', IsVideoDirect: false, IsAudioDirect: false, Bitrate: 320000, AudioChannels: 2, TranscodeReasons: [] }
-    }));
+    }), undefined, 'de');
     assert.equal(card.badge.label, 'Audio-Transkodierung');
     assert.equal(rows(card).Video, undefined);
     assert.equal(rows(card).Hardware, undefined);
     assert.equal(rows(card).Audio, 'Deutsch: FLAC 6 Ch → AAC 2 Ch');
+});
+
+test('beide Sprachtabellen haben dieselben Schlüssel und Platzhalter', () => {
+    assert.deepEqual(Object.keys(STRINGS.en).sort(), Object.keys(STRINGS.de).sort());
+    const holes = (text) => (text.match(/\{\w+\}/g) || []).sort();
+    for (const [key, value] of Object.entries(STRINGS.de)) {
+        assert.ok(value && STRINGS.en[key], key);
+        assert.deepEqual(holes(STRINGS.en[key]), holes(value), key);
+    }
+    for (const key of REASON_KEYS) assert.ok(STRINGS.en[key], key);
+});
+
+test('jeder data-i18n-Schlüssel der Seite existiert', () => {
+    const html = readFileSync(new URL('../Jellyfin.Plugin.StreamInfo/Web/streamInfo.html', import.meta.url), 'utf8');
+    const keys = [...html.matchAll(/data-i18n="(\w+)"/g)].map((m) => m[1]);
+    assert.ok(keys.length >= 4);
+    for (const key of keys) assert.ok(STRINGS.de[key], key);
+});
+
+test('Sprache folgt <html lang> des Web-Clients', () => {
+    for (const c of ['de', 'de-de', 'de-CH', 'de_AT']) assert.equal(uiLanguage(c), 'de', c);
+    for (const c of ['en-us', 'fr', 'gsw', 'deu-x', '', null, undefined]) assert.equal(uiLanguage(c), 'en', String(c));
+});
+
+test('englische Karte enthält keinen deutschen Text', () => {
+    const s = session({ DeviceName: 'Device', TranscodingInfo: transcoding({ TranscodeReasons: [...REASON_KEYS] }) });
+    s.PlayState.SubtitleStreamIndex = 3;
+    const card = buildCard(s, undefined, 'en');
+    const r = rows(card);
+    assert.equal(card.badge.label, 'Transcoding');
+    assert.equal(r.Audio, 'German: EAC3 6 Ch → AAC 2 Ch');
+    assert.equal(r.Subtitles, 'German, PGSSUB');
+    assert.equal(r.Hardware, 'GPU (Intel Quick Sync)');
+    assert.equal(r['Progress / speed'], '25.0% / 60 fps (2.50x)');
+    assert.equal(r.Lead, '20:00 ahead of playback');
+    const { key, ...shown } = card;
+    assert.doesNotMatch(JSON.stringify(shown), /[äöüßÄÖÜ]|Datei|Ziel|Gründe|Wiedergabe/);
+    assert.equal(languageName('fre', 'en'), 'French');
+    assert.equal(languageName('fre', 'de'), 'Französisch');
+    assert.equal(formatBitrate(2500000), '2.5 Mbps');
+});
+
+test('Audio-Profil wird nicht wiederholt', () => {
+    const text = (Codec, Profile) => audioCodecText({ Codec, Profile });
+    assert.equal(text('dts', 'DTS'), 'DTS');
+    assert.equal(text('dts', 'DTS-HD MA'), 'DTS-HD MA');
+    assert.equal(text('dts', 'DTS-HD MA + DTS:X'), 'DTS-HD MA + DTS:X');
+    assert.equal(text('aac', 'LC'), 'AAC LC');
+    assert.equal(text('eac3', 'Dolby Digital Plus + Dolby Atmos'), 'EAC3 Dolby Digital Plus + Dolby Atmos');
+    assert.equal(text('ac3', undefined), 'AC3');
+});
+
+test('Untertitel: Forced und extern', () => {
+    const sub = { Codec: 'PGSSUB', Language: 'ger', IsForced: true };
+    assert.equal(subtitleText(sub, 'de'), 'Deutsch, PGSSUB (Forced)');
+    assert.equal(subtitleText({ ...sub, IsExternal: true }, 'de'), 'Deutsch, PGSSUB (Forced, extern)');
+    assert.equal(subtitleText({ Codec: 'subrip', IsExternal: true }, 'en'), 'Unknown language, SUBRIP (external)');
+});
+
+test('Einbrennen wird nur als Folgerung und nur beim Neukodieren genannt', () => {
+    const image = { IsTextSubtitleStream: false };
+    const text = { IsTextSubtitleStream: true };
+    const reason = ['SubtitleCodecNotSupported'];
+    assert.equal(burnIn(image, reason, 'video'), 'noteBurnLikely');
+    assert.equal(burnIn(image, [], 'video'), 'noteBurnLikely');
+    assert.equal(burnIn(text, reason, 'video'), 'noteBurnPossible');
+    assert.equal(burnIn(text, [], 'video'), null);
+    assert.equal(burnIn({}, [], 'video'), null);
+    for (const kind of ['direct', 'remux', 'audio', 'pending', 'unknown']) assert.equal(burnIn(image, reason, kind), null);
+    assert.equal(burnIn(undefined, reason, 'video'), null);
+});
+
+test('Direct Play erst nach Bestätigung durch eine spätere Meldung', () => {
+    const memory = new Map();
+    const at = (ms, checkIn, extra = {}, method = 'DirectPlay') => playMethod(settleSession(memory,
+        session({ PlayState: { PlayMethod: method }, LastPlaybackCheckIn: checkIn, ...extra }), ms), true).kind;
+    assert.equal(at(0, 'a'), 'determining');
+    assert.equal(at(3000, 'b'), 'determining'); // zweite Meldung direkt danach zählt nicht
+    assert.equal(at(6000, 'b'), 'determining');
+    assert.equal(at(12000, 'c'), 'direct');
+    assert.equal(at(15000, 'c'), 'direct');
+});
+
+test('ohne weitere Meldung gilt Direct Play nach 30 Sekunden', () => {
+    const memory = new Map();
+    const at = (ms) => playMethod(settleSession(memory, session({ PlayState: { PlayMethod: 'DirectPlay' }, LastPlaybackCheckIn: 'a' }), ms), true).kind;
+    assert.equal(at(0), 'determining');
+    assert.equal(at(27000), 'determining');
+    assert.equal(at(30000), 'direct');
+});
+
+test('umgeschriebene Meldung: laufender FFmpeg zählt, Lücken werden überbrückt', () => {
+    const memory = new Map();
+    const at = (ms, info) => settleSession(memory,
+        session({ PlayState: { PlayMethod: 'DirectPlay' }, LastPlaybackCheckIn: 'a', TranscodingInfo: info }), ms);
+    const kind = (ms, info) => playMethod(at(ms, info), true).kind;
+    assert.equal(kind(0, undefined), 'determining');
+    assert.equal(kind(1000, transcoding({ Framerate: null, CompletionPercentage: null })), 'determining'); // Job startet
+    assert.equal(kind(3000, transcoding()), 'video');
+    assert.equal(kind(6000, undefined), 'video'); // gerade gelöscht, letzter Stand
+    assert.equal(kind(9000, undefined), 'determining');
+    assert.equal(kind(30000, undefined), 'determining'); // Uhr läuft erst seit 9000
+    assert.equal(kind(31000, transcoding()), 'video');
+    assert.equal(at(32000, undefined).TranscodingInfo.VideoCodec, 'h264');
+});
+
+test('nach einer Transkodierung muss Direct Play neu bestätigt werden', () => {
+    const memory = new Map();
+    const at = (ms, checkIn, method, info) => playMethod(settleSession(memory,
+        session({ PlayState: { PlayMethod: method }, LastPlaybackCheckIn: checkIn, TranscodingInfo: info }), ms), true).kind;
+    at(0, 'a', 'DirectPlay');
+    assert.equal(at(10000, 'b', 'DirectPlay'), 'direct');
+    assert.equal(at(13000, 'c', 'Transcode', transcoding()), 'video');
+    assert.equal(at(20000, 'd', 'DirectPlay'), 'determining');
+    assert.equal(at(30000, 'e', 'DirectPlay'), 'direct');
+});
+
+test('Karte im unbestätigten Zustand behauptet nichts', () => {
+    const card = buildCard(session({ PlayState: { PlayMethod: 'Determining', AudioStreamIndex: 1 } }), undefined, 'de');
+    assert.equal(card.badge.label, 'Wird ermittelt …');
+    assert.ok(!rows(card).Video.includes('→'));
+    assert.ok(!rows(card).Bitrate?.includes('unverändert'));
+});
+
+test('Audioprofile wie vom echten Server', () => {
+    const text = (Codec, Profile) => audioCodecText({ Codec, Profile });
+    assert.equal(text('dts', 'DTS'), 'DTS');
+    assert.equal(text('dts', 'DTS-HD MA'), 'DTS-HD MA');
+    assert.equal(text('truehd', 'Dolby TrueHD + Dolby Atmos'), 'Dolby TrueHD + Dolby Atmos');
+    assert.equal(text('eac3', 'Dolby Digital Plus + Dolby Atmos'), 'EAC3 Dolby Digital Plus + Dolby Atmos');
+    const row = (extra) => rows(buildCard(session({ NowPlayingItem: { Id: 'i1', Type: 'Movie', MediaType: 'Video',
+        MediaStreams: [video(), audio(1, extra)] } }))).Audio;
+    assert.match(row({ Codec: 'dts', Profile: 'DTS-HD MA' }), /German: DTS-HD MA 6 Ch$/);
+    assert.match(row({ Codec: 'truehd', Profile: 'Dolby TrueHD + Dolby Atmos', Channels: 8 }), /German: Dolby TrueHD \+ Dolby Atmos 8 Ch$/);
+    assert.match(row({ Channels: 8, ChannelLayout: '7.1' }), /German: EAC3 8 Ch$/);
+});
+
+test('Dolby Vision Profil 7.6 mit Enhancement Layer', () => {
+    const stream = video({ VideoRangeType: 'DOVIWithEL', DvProfile: 7, VideoDoViTitle: 'Dolby Vision Profile 7.6 (HDR10)' });
+    assert.equal(videoRangeText(stream), 'Dolby Vision Profile 7.6 (HDR10)');
+});
+
+test('Android TV: PGS ohne Untertitel-Grund gilt als wahrscheinlich eingebrannt', () => {
+    const card = buildCard(session({
+        PlayState: { PlayMethod: 'Transcode', AudioStreamIndex: 1, SubtitleStreamIndex: 3 },
+        NowPlayingItem: { Id: 'i1', Type: 'Movie', MediaType: 'Video', MediaStreams: [video(), audio(1, { Codec: 'truehd' }),
+            { Type: 'Subtitle', Index: 3, Codec: 'PGSSUB', Language: 'ger', IsTextSubtitleStream: false }] },
+        TranscodingInfo: transcoding({ TranscodeReasons: ['AudioCodecNotSupported', 'ContainerBitrateExceedsLimit'] })
+    }), undefined, 'de');
+    assert.equal(card.note, STRINGS.de.noteBurnLikely);
+});
+
+test('Remux: DV 8.1 mit HDR10+, EAC3 kopiert, SRT, nur VideoRangeTypeNotSupported', () => {
+    const card = buildCard(session({
+        PlayState: { PlayMethod: 'Transcode', AudioStreamIndex: 1, SubtitleStreamIndex: 3 },
+        NowPlayingItem: { Id: 'i1', Type: 'Movie', MediaType: 'Video', MediaStreams: [
+            video({ VideoRangeType: 'DOVIWithHDR10Plus' }), audio(1),
+            { Type: 'Subtitle', Index: 3, Codec: 'SUBRIP', Language: 'ger', IsTextSubtitleStream: true }] },
+        TranscodingInfo: transcoding({ VideoCodec: 'hevc', AudioCodec: 'eac3', IsVideoDirect: true, IsAudioDirect: true,
+            AudioChannels: 6, TranscodeReasons: ['VideoRangeTypeNotSupported'] })
+    }), undefined, 'de');
+    assert.equal(card.badge.label, 'Remuxen');
+    assert.ok(!card.note.includes('eingebrannt'));
+    assert.match(rows(card).Video, /kopiert$/);
+});
+
+test('Android TV: ohne Untertitel wird das Video kopiert, kein Hinweis', () => {
+    const card = buildCard(session({
+        PlayState: { PlayMethod: 'Transcode', AudioStreamIndex: 1, SubtitleStreamIndex: -1 },
+        TranscodingInfo: transcoding({ VideoCodec: 'hevc', IsVideoDirect: true,
+            TranscodeReasons: ['AudioCodecNotSupported', 'ContainerBitrateExceedsLimit'] })
+    }), undefined, 'de');
+    assert.equal(card.badge.label, 'Audio-Transkodierung');
+    assert.equal(card.note, STRINGS.de.noteDolbyVision);
 });

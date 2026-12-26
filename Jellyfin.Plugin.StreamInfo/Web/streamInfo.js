@@ -6,37 +6,234 @@ const POLL_MS = 3000;
 const TIMEOUT_MS = 10000;
 const TICKS_PER_SECOND = 1e7;
 
-// Alle Werte von MediaBrowser.Model.Session.TranscodeReason (12.4).
-export const REASONS = {
-    ContainerNotSupported: 'Der Container wird nicht unterstützt',
-    VideoCodecNotSupported: 'Der Videocodec wird nicht unterstützt',
-    AudioCodecNotSupported: 'Der Audiocodec wird nicht unterstützt',
-    SubtitleCodecNotSupported: 'Der Untertitelcodec wird nicht unterstützt',
-    AudioIsExternal: 'Der Audiostrom ist extern',
-    SecondaryAudioNotSupported: 'Sekundäre Audiospuren werden nicht unterstützt',
-    StreamCountExceedsLimit: 'Die Anzahl der Streams überschreitet das Limit',
-    VideoProfileNotSupported: 'Das Profil des Videocodecs wird nicht unterstützt',
-    VideoRangeTypeNotSupported: 'Der Dynamikumfang des Videos wird nicht unterstützt',
-    VideoCodecTagNotSupported: 'Das Video-Codec-Tag wird nicht unterstützt',
-    VideoLevelNotSupported: 'Das Level des Videocodecs wird nicht unterstützt',
-    VideoResolutionNotSupported: 'Die Videoauflösung wird nicht unterstützt',
-    VideoBitDepthNotSupported: 'Die Bittiefe des Videos wird nicht unterstützt',
-    VideoFramerateNotSupported: 'Die Bildfrequenz des Videos wird nicht unterstützt',
-    VideoRotationNotSupported: 'Die Video Rotation wird nicht unterstützt',
-    RefFramesNotSupported: 'Referenzbilder werden nicht unterstützt',
-    AnamorphicVideoNotSupported: 'Anamorphotisches Video wird nicht unterstützt',
-    InterlacedVideoNotSupported: 'Videos im Zeilensprungverfahren werden nicht unterstützt',
-    AudioChannelsNotSupported: 'Die Anzahl der Audiokanäle wird nicht unterstützt',
-    AudioProfileNotSupported: 'Das Profil des Audiocodecs wird nicht unterstützt',
-    AudioSampleRateNotSupported: 'Die Abtastrate des Audios wird nicht unterstützt',
-    AudioBitDepthNotSupported: 'Die Bittiefe des Tons wird nicht unterstützt',
-    ContainerBitrateExceedsLimit: 'Die Bitrate des Videos übersteigt das Limit',
-    VideoBitrateNotSupported: 'Die Bitrate des Videos wird nicht unterstützt',
-    AudioBitrateNotSupported: 'Die Audio-Bitrate wird nicht unterstützt',
-    UnknownVideoStreamInfo: 'Die Video-Stream-Info ist unbekannt',
-    UnknownAudioStreamInfo: 'Die Audio-Stream-Info ist unbekannt',
-    DirectPlayError: 'Es gab einen Fehler beim Start der Direktwiedergabe'
+// Alle sichtbaren Texte. Wortlaut möglichst aus jellyfin-web (de.json / en-us.json); die Schlüssel
+// ab ContainerNotSupported sind alle Werte von MediaBrowser.Model.Session.TranscodeReason (12.4).
+export const STRINGS = {
+    de: {
+        pageTitle: 'Stream Info',
+        empty: 'Zurzeit läuft keine Wiedergabe.',
+        loading: 'Wird geladen …',
+        footer: 'Bitraten sind Nennwerte: Durchschnitt laut Datei bzw. Zielvorgabe oder FFmpeg-Meldung. Gemessen wird der tatsächliche Netzwerkdurchsatz nicht. Aktualisierung etwa alle 3 Sekunden.',
+        error: 'Die Sitzungen konnten nicht abgerufen werden. Neuer Versuch läuft.',
+        staleSince: 'Angezeigt wird der Stand von {time}.',
+        badgeDirect: 'Direct Play',
+        badgeRemux: 'Remuxen',
+        badgeAudio: 'Audio-Transkodierung',
+        badgeVideo: 'Transkodierung',
+        badgePending: 'Serververarbeitung',
+        badgeUnknown: 'Unbekannt',
+        badgeDetermining: 'Wird ermittelt …',
+        unknownDevice: 'Unbekanntes Gerät',
+        unknownLanguage: 'Unbekannte Sprache',
+        paused: 'Pausiert',
+        copied: 'kopiert',
+        assumedTrack: 'Spur angenommen',
+        forced: 'Forced',
+        external: 'extern',
+        video: 'Video',
+        audio: 'Audio',
+        subtitle: 'Untertitel',
+        bitrate: 'Bitrate',
+        bitrateFile: 'Datei {value}',
+        bitrateVideo: 'Video {value}',
+        bitrateTarget: 'Ziel {value}',
+        noteDirectBitrate: 'gilt unverändert für die Wiedergabe',
+        noteRemuxBitrate: 'Bild und Ton unverändert',
+        noteAudioBitrate: 'Bild unverändert',
+        targetCodecs: 'Zielcodecs',
+        progressSpeed: 'Fortschritt / Geschwindigkeit',
+        progress: 'Fortschritt',
+        lead: 'Vorsprung',
+        leadValue: '{time} vor der Wiedergabe',
+        hardware: 'Hardware',
+        cpu: 'Prozessor',
+        gpu: 'Grafikeinheit ({name})',
+        reasons: 'Gründe',
+        container: 'Container',
+        videoAttributes: 'Video Attribute',
+        audioAttributes: 'Audio Attribute',
+        videoProfile: 'Video Profil',
+        videoBitDepth: 'Video Bittiefe',
+        videoColors: 'Video Farben',
+        audioDetails: 'Audio Details',
+        bits: '{value} Bit',
+        dolbyProfile: 'Dolby Vision Profil {profile}',
+        details: 'Details',
+        groupTranscoding: 'Transkodierungsinfo',
+        groupRemux: 'Remux-Information',
+        groupDirectStreaming: 'Direct Streaming-Informationen',
+        groupOriginal: 'Original Medium-Information',
+        noteDetermining: 'Noch nicht bestätigt, ob der Server das Video unverändert ausliefert.',
+        notePending: 'Noch keine FFmpeg-Daten vom Server – kann Remux oder Transkodierung sein.',
+        noteClientOnly: 'Laut Meldung des Geräts; der Server meldet keinen FFmpeg-Lauf.',
+        noteDolbyVision: 'Beim Kopieren kann der Server Dolby-Vision-Metadaten entfernen; das wird nicht gemeldet.',
+        noteBurnLikely: 'Die Untertitel werden wahrscheinlich ins Bild eingebrannt. Ohne Untertitel muss das Video eventuell nicht neu kodiert werden.',
+        noteBurnPossible: 'Der Untertitel wird möglicherweise ins Bild eingebrannt, das bremst die Transkodierung. Der Server meldet das nicht.',
+        ContainerNotSupported: 'Der Container wird nicht unterstützt',
+        VideoCodecNotSupported: 'Der Videocodec wird nicht unterstützt',
+        AudioCodecNotSupported: 'Der Audiocodec wird nicht unterstützt',
+        SubtitleCodecNotSupported: 'Der Untertitelcodec wird nicht unterstützt',
+        AudioIsExternal: 'Der Audiostrom ist extern',
+        SecondaryAudioNotSupported: 'Sekundäre Audiospuren werden nicht unterstützt',
+        StreamCountExceedsLimit: 'Die Anzahl der Streams überschreitet das Limit',
+        VideoProfileNotSupported: 'Das Profil des Videocodecs wird nicht unterstützt',
+        VideoRangeTypeNotSupported: 'Der Dynamikumfang des Videos wird nicht unterstützt',
+        VideoCodecTagNotSupported: 'Das Video-Codec-Tag wird nicht unterstützt',
+        VideoLevelNotSupported: 'Das Level des Videocodecs wird nicht unterstützt',
+        VideoResolutionNotSupported: 'Die Videoauflösung wird nicht unterstützt',
+        VideoBitDepthNotSupported: 'Die Bittiefe des Videos wird nicht unterstützt',
+        VideoFramerateNotSupported: 'Die Bildfrequenz des Videos wird nicht unterstützt',
+        VideoRotationNotSupported: 'Die Video Rotation wird nicht unterstützt',
+        RefFramesNotSupported: 'Referenzbilder werden nicht unterstützt',
+        AnamorphicVideoNotSupported: 'Anamorphotisches Video wird nicht unterstützt',
+        InterlacedVideoNotSupported: 'Videos im Zeilensprungverfahren werden nicht unterstützt',
+        AudioChannelsNotSupported: 'Die Anzahl der Audiokanäle wird nicht unterstützt',
+        AudioProfileNotSupported: 'Das Profil des Audiocodecs wird nicht unterstützt',
+        AudioSampleRateNotSupported: 'Die Abtastrate des Audios wird nicht unterstützt',
+        AudioBitDepthNotSupported: 'Die Bittiefe des Tons wird nicht unterstützt',
+        ContainerBitrateExceedsLimit: 'Die Bitrate des Videos übersteigt das Limit',
+        VideoBitrateNotSupported: 'Die Bitrate des Videos wird nicht unterstützt',
+        AudioBitrateNotSupported: 'Die Audio-Bitrate wird nicht unterstützt',
+        UnknownVideoStreamInfo: 'Die Video-Stream-Info ist unbekannt',
+        UnknownAudioStreamInfo: 'Die Audio-Stream-Info ist unbekannt',
+        DirectPlayError: 'Es gab einen Fehler beim Start der Direktwiedergabe'
+    },
+    en: {
+        pageTitle: 'Stream Info',
+        empty: 'Nothing is playing at the moment.',
+        loading: 'Loading …',
+        footer: 'Bitrates are nominal values: the average according to the file, the target setting or FFmpeg. Actual network throughput is not measured. Updates about every 3 seconds.',
+        error: 'The sessions could not be loaded. Retrying.',
+        staleSince: 'Showing the state as of {time}.',
+        badgeDirect: 'Direct Play',
+        badgeRemux: 'Remuxing',
+        badgeAudio: 'Audio transcoding',
+        badgeVideo: 'Transcoding',
+        badgePending: 'Server processing',
+        badgeUnknown: 'Unknown',
+        badgeDetermining: 'Determining …',
+        unknownDevice: 'Unknown device',
+        unknownLanguage: 'Unknown language',
+        paused: 'Paused',
+        copied: 'copied',
+        assumedTrack: 'track assumed',
+        forced: 'Forced',
+        external: 'external',
+        video: 'Video',
+        audio: 'Audio',
+        subtitle: 'Subtitles',
+        bitrate: 'Bitrate',
+        bitrateFile: 'File {value}',
+        bitrateVideo: 'Video {value}',
+        bitrateTarget: 'Target {value}',
+        noteDirectBitrate: 'applies unchanged to playback',
+        noteRemuxBitrate: 'video and audio unchanged',
+        noteAudioBitrate: 'video unchanged',
+        targetCodecs: 'Target codecs',
+        progressSpeed: 'Progress / speed',
+        progress: 'Progress',
+        lead: 'Lead',
+        leadValue: '{time} ahead of playback',
+        hardware: 'Hardware',
+        cpu: 'CPU',
+        gpu: 'GPU ({name})',
+        reasons: 'Reasons',
+        container: 'Container',
+        videoAttributes: 'Video attributes',
+        audioAttributes: 'Audio attributes',
+        videoProfile: 'Video profile',
+        videoBitDepth: 'Video bit depth',
+        videoColors: 'Video colors',
+        audioDetails: 'Audio details',
+        bits: '{value} bit',
+        dolbyProfile: 'Dolby Vision Profile {profile}',
+        details: 'Details',
+        groupTranscoding: 'Transcoding Info',
+        groupRemux: 'Remuxing Info',
+        groupDirectStreaming: 'Direct Streaming Info',
+        groupOriginal: 'Original Media Info',
+        noteDetermining: 'Not yet confirmed that the server delivers the file unchanged.',
+        notePending: 'No FFmpeg data from the server yet – this can be remuxing or transcoding.',
+        noteClientOnly: 'As reported by the device; the server reports no FFmpeg process.',
+        noteDolbyVision: 'When copying, the server may remove Dolby Vision metadata; this is not reported.',
+        noteBurnLikely: 'The subtitles are probably being burned into the picture. Turning them off can avoid re-encoding the video.',
+        noteBurnPossible: 'The subtitle may be burned into the picture, which slows down transcoding. The server does not report this.',
+        ContainerNotSupported: 'The container is not supported',
+        VideoCodecNotSupported: 'The video codec is not supported',
+        AudioCodecNotSupported: 'The audio codec is not supported',
+        SubtitleCodecNotSupported: 'The subtitle codec is not supported',
+        AudioIsExternal: 'The audio stream is external',
+        SecondaryAudioNotSupported: 'Secondary audio tracks are not supported',
+        StreamCountExceedsLimit: 'The number of streams exceeds the limit',
+        VideoProfileNotSupported: 'The video codec\'s profile is not supported',
+        VideoRangeTypeNotSupported: 'The video\'s range type is not supported',
+        VideoCodecTagNotSupported: 'The video codec tag is not supported',
+        VideoLevelNotSupported: 'The video codec\'s level is not supported',
+        VideoResolutionNotSupported: 'The video\'s resolution is not supported',
+        VideoBitDepthNotSupported: 'The video\'s bit depth is not supported',
+        VideoFramerateNotSupported: 'The video\'s framerate is not supported',
+        VideoRotationNotSupported: 'The video rotation is not supported',
+        RefFramesNotSupported: 'Reference frames are not supported',
+        AnamorphicVideoNotSupported: 'Anamorphic video is not supported',
+        InterlacedVideoNotSupported: 'Interlaced video is not supported',
+        AudioChannelsNotSupported: 'The number of audio channels is not supported',
+        AudioProfileNotSupported: 'The audio codec\'s profile is not supported',
+        AudioSampleRateNotSupported: 'The audio\'s sample rate is not supported',
+        AudioBitDepthNotSupported: 'The audio\'s bit depth is not supported',
+        ContainerBitrateExceedsLimit: 'The video\'s bitrate exceeds the limit',
+        VideoBitrateNotSupported: 'The video\'s bitrate is not supported',
+        AudioBitrateNotSupported: 'The audio\'s bitrate is not supported',
+        UnknownVideoStreamInfo: 'The video stream info is unknown',
+        UnknownAudioStreamInfo: 'The audio stream info is unknown',
+        DirectPlayError: 'There was an error starting direct playback'
+    }
 };
+export const REASON_KEYS = [
+    'ContainerNotSupported',
+    'VideoCodecNotSupported',
+    'AudioCodecNotSupported',
+    'SubtitleCodecNotSupported',
+    'AudioIsExternal',
+    'SecondaryAudioNotSupported',
+    'StreamCountExceedsLimit',
+    'VideoProfileNotSupported',
+    'VideoRangeTypeNotSupported',
+    'VideoCodecTagNotSupported',
+    'VideoLevelNotSupported',
+    'VideoResolutionNotSupported',
+    'VideoBitDepthNotSupported',
+    'VideoFramerateNotSupported',
+    'VideoRotationNotSupported',
+    'RefFramesNotSupported',
+    'AnamorphicVideoNotSupported',
+    'InterlacedVideoNotSupported',
+    'AudioChannelsNotSupported',
+    'AudioProfileNotSupported',
+    'AudioSampleRateNotSupported',
+    'AudioBitDepthNotSupported',
+    'ContainerBitrateExceedsLimit',
+    'VideoBitrateNotSupported',
+    'AudioBitrateNotSupported',
+    'UnknownVideoStreamInfo',
+    'UnknownAudioStreamInfo',
+    'DirectPlayError'
+];
+
+/** Der Web-Client setzt <html lang> auf seine Anzeigesprache (Benutzereinstellung, sonst Browser). */
+export function uiLanguage(culture) {
+    return /^de([-_]|$)/i.test(culture || '') ? 'de' : 'en';
+}
+
+export function translate(lang, key, values = {}) {
+    return (STRINGS[lang] || STRINGS.en)[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+}
+
+const LOCALES = { de: 'de-DE', en: 'en-US' };
+
+function number(value, lang, minDigits, maxDigits = minDigits) {
+    return value.toLocaleString(LOCALES[lang] || LOCALES.en,
+        { minimumFractionDigits: minDigits, maximumFractionDigits: maxDigits, useGrouping: false });
+}
 
 const HARDWARE = {
     amf: 'AMD AMF',
@@ -56,15 +253,15 @@ const join = (parts, separator = ', ') => parts.filter(Boolean).join(separator);
 const row = (label, value, warn) => (value ? { label, value, warn: Boolean(warn) } : null);
 const upper = (codec) => (codec ? String(codec).toUpperCase() : '');
 
-export function formatBitrate(bitrate) {
+export function formatBitrate(bitrate, lang = 'en') {
     if (!positive(bitrate)) return '';
-    return bitrate > 1000000 ? `${(bitrate / 1000000).toFixed(1)} Mbps` : `${Math.floor(bitrate / 1000)} Kbps`;
+    return bitrate > 1000000 ? `${number(bitrate / 1000000, lang, 1)} Mbps` : `${Math.floor(bitrate / 1000)} Kbps`;
 }
 
-export function formatSize(bytes) {
+export function formatSize(bytes, lang = 'en') {
     if (!positive(bytes)) return '';
     const exponent = Math.floor(Math.log(bytes) / Math.log(1024));
-    return `${(bytes / 1024 ** exponent).toFixed(1)} ${exponent ? `${'KMGTP'[exponent - 1]}iB` : 'Bytes'}`;
+    return `${number(bytes / 1024 ** exponent, lang, 1)} ${exponent ? `${'KMGTP'[exponent - 1]}iB` : 'Bytes'}`;
 }
 
 export function formatDuration(seconds) {
@@ -76,37 +273,70 @@ export function formatDuration(seconds) {
     return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-export function languageName(code) {
+export function languageName(code, lang = 'en') {
     if (!code || code === 'und') return '';
     try {
-        const names = new Intl.DisplayNames(['de'], { type: 'language', fallback: 'none' });
+        const names = new Intl.DisplayNames([lang], { type: 'language', fallback: 'none' });
         return names.of(LANGUAGE_ALIASES[code] || code) || code;
     } catch {
         return code;
     }
 }
 
-export function reasonTexts(reasons) {
+export function reasonTexts(reasons, lang = 'en') {
     const list = Array.isArray(reasons) ? reasons : String(reasons || '').split(',');
-    return list.map((r) => String(r).trim()).filter((r) => r && r !== '0').map((r) => REASONS[r] || r);
+    return list.map((r) => String(r).trim()).filter((r) => r && r !== '0')
+        .map((r) => (REASON_KEYS.includes(r) ? translate(lang, r) : r));
 }
 
-export function hardwareText(type) {
-    if (!type || type === 'none') return 'Prozessor';
-    return `Grafikeinheit (${HARDWARE[type] || type})`;
+export function hardwareText(type, lang = 'en') {
+    if (!type || type === 'none') return translate(lang, 'cpu');
+    return translate(lang, 'gpu', { name: HARDWARE[type] || type });
 }
 
-export function videoRangeText(stream) {
+// DTOs melden oft Profil = Codec ("DTS"/"DTS") oder ein Profil, das den Codec schon nennt ("DTS-HD MA").
+export function audioCodecText(stream) {
+    const codec = upper(stream.Codec);
+    const profile = stream.Profile ? String(stream.Profile) : '';
+    if (!profile || profile.toLowerCase() === codec.toLowerCase()) return codec;
+    if (profile.toLowerCase().includes(codec.toLowerCase())) return profile;
+    return join([codec, profile], ' ');
+}
+
+/** Sprache, Codec und in Klammern Forced/extern. */
+export function subtitleText(stream, lang = 'en') {
+    const flags = join([stream.IsForced ? translate(lang, 'forced') : '', stream.IsExternal ? translate(lang, 'external') : '']);
+    const text = join([languageName(stream.Language, lang) || translate(lang, 'unknownLanguage'), upper(stream.Codec)]);
+    return flags ? `${text} (${flags})` : text;
+}
+
+/**
+ * Einbrennen meldet /Sessions nicht. Sicher ist nur die Folge: Bei Zustellart "Encode" kopiert der
+ * Server das Video nie (EncodingHelper.CanStreamCopyVideo), die Zustellart selbst fehlt aber.
+ * SubtitleCodecNotSupported setzt der StreamBuilder nur in der Direct-Play-Prüfung; sie entfällt
+ * z. B. bei überschrittenem Bitratenlimit. Bild-Untertitel bei neu kodiertem Video werden deshalb
+ * als "wahrscheinlich" eingebrannt gemeldet (Ausnahme: ein Client rendert PGS selbst). Text-
+ * Untertitel: nur mit diesem Grund "möglich", sonst keine Aussage.
+ */
+export function burnIn(stream, reasons, kind) {
+    if (kind !== 'video' || !stream) return null;
+    if (stream.IsTextSubtitleStream === false) return 'noteBurnLikely';
+    return reasonTexts(reasons).includes(STRINGS.en.SubtitleCodecNotSupported) ? 'noteBurnPossible' : null;
+}
+
+export function videoRangeText(stream, lang = 'en') {
     if (!stream) return '';
     if (stream.VideoDoViTitle) return stream.VideoDoViTitle;
     const type = stream.VideoRangeType;
     if (type && type.startsWith('DOVI')) {
-        return stream.DvProfile != null ? `Dolby Vision Profil ${stream.DvProfile}` : 'Dolby Vision';
+        return stream.DvProfile != null ? translate(lang, 'dolbyProfile', { profile: stream.DvProfile }) : 'Dolby Vision';
     }
     if (type === 'HDR10Plus') return 'HDR10+';
     if (type && type !== 'Unknown') return type;
     return stream.VideoRange && stream.VideoRange !== 'Unknown' ? stream.VideoRange : '';
 }
+
+const badge = (kind, key, lang) => ({ kind, label: translate(lang, key) });
 
 /**
  * Was passiert wirklich? PlayMethod meldet der Client, TranscodingInfo der FFmpeg-Lauf des Servers.
@@ -114,18 +344,63 @@ export function videoRangeText(stream) {
  * ist ein noch vorhandener Eintrag ein Nachläufer. Audiotitel haben kein Video, dort ist
  * IsVideoDirect immer false.
  */
-export function playMethod(session, hasVideo) {
+export function playMethod(session, hasVideo, lang = 'en') {
     const method = session.PlayState?.PlayMethod;
     const info = session.TranscodingInfo;
-    if (method === 'DirectPlay') return { kind: 'direct', label: 'Direct Play' };
+    if (method === 'DirectPlay') return badge('direct', 'badgeDirect', lang);
+    if (method === 'Determining') return badge('determining', 'badgeDetermining', lang);
     if (info) {
-        if (hasVideo && !info.IsVideoDirect) return { kind: 'video', label: 'Transkodierung' };
-        if (!info.IsAudioDirect) return { kind: 'audio', label: 'Audio-Transkodierung' };
-        return { kind: 'remux', label: 'Remuxen' };
+        if (hasVideo && !info.IsVideoDirect) return badge('video', 'badgeVideo', lang);
+        if (!info.IsAudioDirect) return badge('audio', 'badgeAudio', lang);
+        return badge('remux', 'badgeRemux', lang);
     }
-    if (method === 'DirectStream') return { kind: 'remux', label: 'Remuxen' };
-    if (method === 'Transcode') return { kind: 'pending', label: 'Serververarbeitung' };
-    return { kind: 'unknown', label: 'Unbekannt' };
+    if (method === 'DirectStream') return badge('remux', 'badgeRemux', lang);
+    if (method === 'Transcode') return badge('pending', 'badgePending', lang);
+    return badge('unknown', 'badgeUnknown', lang);
+}
+
+const HOLD_MS = 5000;
+const CONFIRM_MS = 5000;
+const CONFIRM_FALLBACK_MS = 30000;
+
+/**
+ * "DirectPlay" ist nicht sofort glaubwürdig: Meldet der Client "Transcode", während kein FFmpeg-Job
+ * existiert (Start, Sprung, Spurwechsel), schreibt der Server das auf "DirectPlay" um und wiederholt
+ * diese Meldung sekündlich, bis der Client wieder selbst meldet (PlaystateController.ValidatePlayMethod,
+ * SessionInfo.StartAutomaticProgress). Dabei wird TranscodingInfo abwechselnd gelöscht und von FFmpeg
+ * neu gesetzt. LastPlaybackCheckIn ändert sich nur bei echten Meldungen des Clients.
+ * memory: Map, die der Aufrufer zwischen den Abrufen behält.
+ */
+export function settleSession(memory, session, now) {
+    const key = `${session.Id}|${session.NowPlayingItem?.Id}`;
+    const state = memory.get(key) || {};
+    memory.set(key, state);
+    const method = session.PlayState?.PlayMethod;
+    const info = session.TranscodingInfo;
+    const live = info && (info.Framerate != null || info.CompletionPercentage != null);
+    const as = (PlayMethod, TranscodingInfo) => ({ ...session, PlayState: { ...session.PlayState, PlayMethod }, TranscodingInfo });
+
+    if (method !== 'DirectPlay' || live) {
+        state.since = undefined;
+        state.confirmed = false;
+        if (info && (live || method === 'Transcode')) state.held = { info, at: now };
+        return method === 'DirectPlay' ? as('Transcode', info) : session;
+    }
+    if (state.held && now - state.held.at < HOLD_MS) return as('Transcode', state.held.info);
+    if (info) {
+        state.since = undefined;
+        state.confirmed = false;
+    }
+    if (state.confirmed) return session;
+    if (state.since === undefined) {
+        state.since = now;
+        state.checkIn = session.LastPlaybackCheckIn;
+    }
+    const waited = now - state.since;
+    const newReport = session.LastPlaybackCheckIn !== state.checkIn;
+    state.checkIn = session.LastPlaybackCheckIn;
+    state.confirmed = (newReport && waited >= CONFIRM_MS) || waited >= CONFIRM_FALLBACK_MS;
+    return state.confirmed ? session : as('Determining', null);
 }
 
 export function titleText(item) {
@@ -162,9 +437,9 @@ function resolution(width, height) {
     return positive(width) && positive(height) ? `${width}×${height}` : '';
 }
 
-function videoRow(video, info, kind) {
+function videoRow(video, info, kind, lang) {
     if (!video) return '';
-    const sourceRange = videoRangeText(video);
+    const sourceRange = videoRangeText(video, lang);
     const source = join([upper(video.Codec), resolution(video.Width, video.Height), sourceRange], ' ');
     if (kind === 'direct') return source;
     if (kind === 'video') {
@@ -173,64 +448,56 @@ function videoRow(video, info, kind) {
         const target = join([upper(info.VideoCodec), resolution(info.Width, info.Height), range], ' ');
         return target ? `${source} → ${target}` : source;
     }
-    return kind === 'remux' || kind === 'audio' ? `${source} → kopiert` : source;
+    return kind === 'remux' || kind === 'audio' ? `${source} → ${translate(lang, 'copied')}` : source;
 }
 
 function channels(count) {
     return positive(count) ? `${count} Ch` : '';
 }
 
-function audioRow(audio, info, kind) {
+function audioRow(audio, info, kind, lang) {
     if (!audio.stream) return '';
     const stream = audio.stream;
-    const source = join([languageName(stream.Language), join([upper(stream.Codec), stream.Profile, channels(stream.Channels)], ' ')], ': ')
-        + (audio.assumed ? ' (Spur angenommen)' : '');
+    const source = join([languageName(stream.Language, lang), join([audioCodecText(stream), channels(stream.Channels)], ' ')], ': ')
+        + (audio.assumed ? ` (${translate(lang, 'assumedTrack')})` : '');
     if (kind === 'direct' || !info) return source;
-    if (info.IsAudioDirect) return `${source} → kopiert`;
+    if (info.IsAudioDirect) return `${source} → ${translate(lang, 'copied')}`;
     const target = join([upper(info.AudioCodec), channels(info.AudioChannels)], ' ');
     return target ? `${source} → ${target}` : source;
 }
 
-function subtitleRow(streams, index) {
-    if (index == null || index < 0) return '';
-    const stream = streams.find((s) => s.Type === 'Subtitle' && s.Index === index);
-    if (!stream) return '';
-    return join([languageName(stream.Language) || 'Unbekannte Sprache', upper(stream.Codec)]);
+function selectedSubtitle(streams, index) {
+    if (index == null || index < 0) return undefined;
+    return streams.find((s) => s.Type === 'Subtitle' && s.Index === index);
 }
 
 // Die Ausgabe-Bitrate zählt nur beim Neukodieren des Videos (wie im Overlay). Bei kopiertem
 // Video ist TranscodingInfo.Bitrate eine Obergrenze aus der Anfrage und liegt oft über der Datei.
-function targetCodecs(info, hasVideo, kind) {
+function targetCodecs(info, hasVideo, kind, lang) {
     const codec = (name, direct) => (name ? upper(name) + (direct ? ' (direct)' : '') : '');
     return join([
         hasVideo ? codec(info.VideoCodec, info.IsVideoDirect) : '',
         codec(info.AudioCodec, info.IsAudioDirect),
         channels(info.AudioChannels),
-        kind === 'video' ? formatBitrate(info.Bitrate) : ''
+        kind === 'video' ? formatBitrate(info.Bitrate, lang) : ''
     ]);
 }
 
 /** Nennbitrate der Datei, beim Neukodieren zusätzlich die Zielvorgabe. */
-function bitrateRow(source, video, info, kind) {
-    const file = join([
-        formatBitrate(source.bitrate) && `Datei ${formatBitrate(source.bitrate)}`,
-        formatBitrate(video?.BitRate) && `Video ${formatBitrate(video.BitRate)}`
-    ]);
-    if (kind === 'video') {
-        const target = formatBitrate(info?.Bitrate);
-        return join([file, target && `Ziel ${target}`], ' → ');
-    }
-    if (!file) return '';
-    const notes = {
-        direct: 'gilt unverändert für die Wiedergabe',
-        remux: 'Bild und Ton unverändert',
-        audio: 'Bild unverändert'
+function bitrateRow(source, video, info, kind, lang) {
+    const part = (key, value) => {
+        const text = formatBitrate(value, lang);
+        return text && translate(lang, key, { value: text });
     };
-    return notes[kind] ? `${file} (${notes[kind]})` : file;
+    const file = join([part('bitrateFile', source.bitrate), part('bitrateVideo', video?.BitRate)]);
+    if (kind === 'video') return join([file, part('bitrateTarget', info?.Bitrate)], ' → ');
+    if (!file) return '';
+    const notes = { direct: 'noteDirectBitrate', remux: 'noteRemuxBitrate', audio: 'noteAudioBitrate' };
+    return notes[kind] ? `${file} (${translate(lang, notes[kind])})` : file;
 }
 
 /** Fortschritt, Geschwindigkeit und Vorsprung des FFmpeg-Laufs. */
-export function progress(info, video, kind, positionSeconds, durationSeconds) {
+export function progress(info, video, kind, positionSeconds, durationSeconds, lang = 'en') {
     const percent = info.CompletionPercentage;
     const hasPercent = positive(percent) && percent <= 100.5;
     let lead = null;
@@ -238,14 +505,14 @@ export function progress(info, video, kind, positionSeconds, durationSeconds) {
         const seconds = (Math.min(percent, 100) / 100) * durationSeconds - positionSeconds;
         if (seconds >= 0) lead = seconds;
     }
-    const parts = hasPercent ? [`${Math.min(percent, 100).toFixed(1)}%`] : [];
+    const parts = hasPercent ? [`${number(Math.min(percent, 100), lang, 1)}%`] : [];
     let slow = false;
     const fps = info.Framerate;
     // fps ist nur beim Neukodieren des Videos aussagekräftig.
     if (kind === 'video' && positive(fps)) {
         const original = video?.ReferenceFrameRate || video?.RealFrameRate || video?.AverageFrameRate;
-        const rounded = Number(fps.toFixed(1));
-        parts.push(positive(original) ? `${rounded} fps (${(fps / original).toFixed(2)}x)` : `${rounded} fps`);
+        const rounded = number(fps, lang, 0, 1);
+        parts.push(positive(original) ? `${rounded} fps (${number(fps / original, lang, 2)}x)` : `${rounded} fps`);
         // Bei großem Vorsprung bremst der Server FFmpeg absichtlich; dann keine Warnung.
         slow = positive(original) && fps < original * 0.99 && !(lead >= 60) && !(percent >= 99.5);
     }
@@ -253,53 +520,56 @@ export function progress(info, video, kind, positionSeconds, durationSeconds) {
 }
 
 /** Komplettes Anzeigemodell einer Karte. Fehlende Werte erzeugen keine Zeile. */
-export function buildCard(session, item) {
+export function buildCard(session, item, lang = 'en') {
+    const t = (key, values) => translate(lang, key, values);
     const nowPlaying = session.NowPlayingItem;
     const state = session.PlayState || {};
     const source = pickSource(session, item);
     const video = source.streams.find((s) => s.Type === 'Video');
     const audio = selectedAudio(source.streams, state.AudioStreamIndex);
-    const method = playMethod(session, Boolean(video) || nowPlaying.MediaType === 'Video');
-    const info = method.kind === 'direct' ? null : session.TranscodingInfo;
+    const subtitle = selectedSubtitle(source.streams, state.SubtitleStreamIndex);
+    const method = playMethod(session, Boolean(video) || nowPlaying.MediaType === 'Video', lang);
+    const info = method.kind === 'direct' || method.kind === 'determining' ? null : session.TranscodingInfo;
 
     const position = typeof state.PositionTicks === 'number' ? state.PositionTicks / TICKS_PER_SECOND : null;
     const duration = positive(nowPlaying.RunTimeTicks) ? nowPlaying.RunTimeTicks / TICKS_PER_SECOND : null;
 
     const essentials = [
-        row('Video', videoRow(video, info, method.kind)),
-        row('Audio', audioRow(audio, info, method.kind)),
-        row('Untertitel', subtitleRow(source.streams, state.SubtitleStreamIndex))
+        row(t('video'), videoRow(video, info, method.kind, lang)),
+        row(t('audio'), audioRow(audio, info, method.kind, lang)),
+        row(t('subtitle'), subtitle ? subtitleText(subtitle, lang) : ''),
+        row(t('bitrate'), bitrateRow(source, video, info, method.kind, lang))
     ];
-    essentials.push(row('Bitrate', bitrateRow(source, video, info, method.kind)));
 
     const transcode = [];
     if (info) {
-        const done = progress(info, video, method.kind, position, duration);
+        const done = progress(info, video, method.kind, position, duration, lang);
         transcode.push(
-            row('Zielcodecs', targetCodecs(info, Boolean(video), method.kind)),
-            row(method.kind === 'video' ? 'Fortschritt / Geschwindigkeit' : 'Fortschritt', done.text, done.slow),
-            row('Vorsprung', done.lead === null ? '' : `${formatDuration(done.lead)} vor der Wiedergabe`),
-            row('Hardware', method.kind === 'video' ? hardwareText(info.HardwareAccelerationType) : ''),
-            row('Gründe', reasonTexts(info.TranscodeReasons).join('\n'))
+            row(t('targetCodecs'), targetCodecs(info, Boolean(video), method.kind, lang)),
+            row(t(method.kind === 'video' ? 'progressSpeed' : 'progress'), done.text, done.slow),
+            row(t('lead'), done.lead === null ? '' : t('leadValue', { time: formatDuration(done.lead) })),
+            row(t('hardware'), method.kind === 'video' ? hardwareText(info.HardwareAccelerationType, lang) : ''),
+            row(t('reasons'), reasonTexts(info.TranscodeReasons, lang).join('\n'))
         );
     }
 
+    const frameRate = video?.AverageFrameRate || video?.RealFrameRate;
     const original = [
-        row('Container', join([source.container, formatSize(source.size), formatBitrate(source.bitrate)])),
-        row('Video Attribute', video && join([
-            formatBitrate(video.BitRate),
-            positive(video.AverageFrameRate || video.RealFrameRate) ? `${(video.AverageFrameRate || video.RealFrameRate).toFixed(2)} fps` : ''
+        row(t('container'), join([source.container, formatSize(source.size, lang), formatBitrate(source.bitrate, lang)])),
+        row(t('videoAttributes'), video && join([
+            formatBitrate(video.BitRate, lang),
+            positive(frameRate) ? `${number(frameRate, lang, 2)} fps` : ''
         ])),
-        row('Audio Attribute', audio.stream && formatBitrate(audio.stream.BitRate))
+        row(t('audioAttributes'), audio.stream && formatBitrate(audio.stream.BitRate, lang))
     ];
 
     const details = [];
     if (video) {
         details.push(
-            row('Video Profil', join([video.Profile, positive(video.Level) ? `Lv ${video.Level}` : ''])),
-            row('Video Bittiefe', join([positive(video.BitDepth) ? `${video.BitDepth} Bit` : '', video.PixelFormat,
+            row(t('videoProfile'), join([video.Profile, positive(video.Level) ? `Lv ${video.Level}` : ''])),
+            row(t('videoBitDepth'), join([positive(video.BitDepth) ? t('bits', { value: video.BitDepth }) : '', video.PixelFormat,
                 video.VideoRangeType === 'Unknown' ? '' : video.VideoRangeType])),
-            row('Video Farben', join([
+            row(t('videoColors'), join([
                 video.ColorSpace ? `${video.ColorSpace}(m)` : '',
                 video.ColorPrimaries ? `${video.ColorPrimaries}(p)` : '',
                 video.ColorTransfer ? `${video.ColorTransfer}(t)` : ''
@@ -307,39 +577,42 @@ export function buildCard(session, item) {
         );
     }
     if (audio.stream) {
-        details.push(row('Audio Details', join([
+        details.push(row(t('audioDetails'), join([
             positive(audio.stream.SampleRate) ? `${audio.stream.SampleRate} Hz` : '',
-            positive(audio.stream.BitDepth) ? `${audio.stream.BitDepth} Bit` : '',
+            positive(audio.stream.BitDepth) ? t('bits', { value: audio.stream.BitDepth }) : '',
             audio.stream.ChannelLayout
         ])));
     }
 
-    let note = '';
-    if (method.kind === 'pending') note = 'Noch keine FFmpeg-Daten vom Server – kann Remux oder Transkodierung sein.';
-    if (method.kind === 'remux' && !info) note = 'Laut Meldung des Geräts; der Server meldet keinen FFmpeg-Lauf.';
+    const notes = [];
+    if (method.kind === 'determining') notes.push(t('noteDetermining'));
+    if (method.kind === 'pending') notes.push(t('notePending'));
+    if (method.kind === 'remux' && !info) notes.push(t('noteClientOnly'));
     if ((method.kind === 'remux' || method.kind === 'audio') && video?.VideoRangeType?.startsWith('DOVI')) {
-        note = 'Beim Kopieren kann der Server Dolby-Vision-Metadaten entfernen; das wird nicht gemeldet.';
+        notes.push(t('noteDolbyVision'));
     }
+    const burn = burnIn(subtitle, info?.TranscodeReasons, method.kind);
+    if (burn) notes.push(t(burn));
 
-    const headings = { remux: 'Remux-Information', audio: 'Direct Streaming-Informationen' };
+    const headings = { remux: 'groupRemux', audio: 'groupDirectStreaming' };
 
     return {
         key: session.Id,
-        device: session.DeviceName || 'Unbekanntes Gerät',
+        device: session.DeviceName || t('unknownDevice'),
         badge: method,
         client: join([join([session.Client, session.ApplicationVersion], ' '), session.UserName, session.RemoteEndPoint], ' · '),
         title: titleText(nowPlaying),
         time: join([
             join([position === null ? '' : formatDuration(position), duration === null ? '' : formatDuration(duration)], ' / '),
-            state.IsPaused ? 'Pausiert' : ''
+            state.IsPaused ? t('paused') : ''
         ], ' · '),
         essentials: essentials.filter(Boolean),
         groups: [
-            { name: headings[method.kind] || 'Transkodierungsinfo', rows: transcode.filter(Boolean) },
-            { name: 'Original Medium-Information', rows: original.filter(Boolean) }
+            { name: t(headings[method.kind] || 'groupTranscoding'), rows: transcode.filter(Boolean) },
+            { name: t('groupOriginal'), rows: original.filter(Boolean) }
         ].filter((g) => g.rows.length),
         details: details.filter(Boolean),
-        note
+        note: notes.join(' ')
     };
 }
 
@@ -371,13 +644,15 @@ function createCardNode() {
     const body = element('div');
     const details = element('details');
     const content = element('div');
-    details.append(element('summary', '', 'Details'), content);
+    const summary = element('summary');
+    details.append(summary, content);
     node.append(body, details);
-    return { node, body, details, content };
+    return { node, body, details, summary, content };
 }
 
 // Das <details>-Element bleibt je Sitzung erhalten, damit es beim Aktualisieren offen bleibt.
-function updateCardNode(card, model) {
+function updateCardNode(card, model, summary) {
+    card.summary.textContent = summary;
     const head = element('div', 'si-head');
     const badge = element('span', 'si-badge', model.badge.label);
     badge.dataset.kind = model.badge.kind;
@@ -401,10 +676,21 @@ export default function StreamInfoController(view) {
     const loading = view.querySelector('.si-loading');
     const cards = new Map();
     const items = new Map(); // ein Item-Abruf je Item-ID (Größe, Gesamtbitrate, Versionen)
+    const playMemory = new Map(); // siehe settleSession
     let timer = null;
     let running = false;
     let busy = false;
     let lastSuccess = null;
+
+    const language = () => uiLanguage(document.documentElement.lang);
+
+    // Feste Texte der Seite; bei jedem Durchlauf, weil die Anzeigesprache umgestellt werden kann.
+    function applyStaticTexts(lang) {
+        for (const node of view.querySelectorAll('[data-i18n]')) {
+            const text = translate(lang, node.dataset.i18n);
+            if (node.textContent !== text) node.textContent = text;
+        }
+    }
 
     function loadItem(id) {
         if (!items.has(id)) {
@@ -418,16 +704,20 @@ export default function StreamInfoController(view) {
     }
 
     function render(sessions) {
+        const lang = language();
+        applyStaticTexts(lang);
         const active = activeSessions(sessions);
         const seen = new Set();
-        active.forEach((session, position) => {
-            const model = buildCard(session, loadItem(session.NowPlayingItem.Id));
+        const now = Date.now();
+        active.forEach((raw, position) => {
+            const session = settleSession(playMemory, raw, now);
+            const model = buildCard(session, loadItem(session.NowPlayingItem.Id), lang);
             let card = cards.get(model.key);
             if (!card) {
                 card = createCardNode();
                 cards.set(model.key, card);
             }
-            updateCardNode(card, model);
+            updateCardNode(card, model, translate(lang, 'details'));
             if (container.children[position] !== card.node) container.insertBefore(card.node, container.children[position] || null);
             seen.add(model.key);
         });
@@ -445,7 +735,7 @@ export default function StreamInfoController(view) {
         try {
             return await Promise.race([
                 window.ApiClient.getJSON(window.ApiClient.getUrl('Sessions')),
-                new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Zeitüberschreitung')), TIMEOUT_MS); })
+                new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('timeout')), TIMEOUT_MS); })
             ]);
         } finally {
             clearTimeout(timeout);
@@ -479,8 +769,10 @@ export default function StreamInfoController(view) {
         } catch (error) {
             console.warn('[StreamInfo] Abruf fehlgeschlagen', error?.status || error?.message || error);
             if (running) {
-                errorBox.textContent = 'Die Sitzungen konnten nicht abgerufen werden. Neuer Versuch läuft.'
-                    + (lastSuccess ? ` Angezeigt wird der Stand von ${lastSuccess.toLocaleTimeString('de-DE')}.` : '');
+                const lang = language();
+                applyStaticTexts(lang);
+                errorBox.textContent = translate(lang, 'error')
+                    + (lastSuccess ? ` ${translate(lang, 'staleSince', { time: lastSuccess.toLocaleTimeString(LOCALES[lang]) })}` : '');
                 errorBox.hidden = false;
                 loading.hidden = true;
             }
@@ -491,6 +783,7 @@ export default function StreamInfoController(view) {
     }
 
     function start() {
+        applyStaticTexts(language());
         if (running) return;
         running = true;
         tick();
@@ -500,6 +793,7 @@ export default function StreamInfoController(view) {
         running = false;
         clearTimeout(timer);
         timer = null;
+        playMemory.clear(); // nach einer Pause der Abfragen nichts Altes als bestätigt ansehen
     }
 
     view.addEventListener('viewshow', start);

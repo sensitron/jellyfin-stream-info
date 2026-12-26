@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Stream-Info</title>
+    <title>Stream Info</title>
 </head>
 <body>
-    <div data-role="page" class="page type-interior pluginConfigurationPage streamInfoPage" data-controller="__plugin/StreamInfoJs" data-title="Stream-Info">
+    <div data-role="page" class="page type-interior pluginConfigurationPage streamInfoPage" data-controller="__plugin/StreamInfoJs" data-title="Stream Info">
         <style>
             .streamInfoPage .si-cards { display: grid; gap: 1em; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26em), 1fr)); align-items: stretch; }
             .streamInfoPage .si-card { display: flex; flex-direction: column; margin: 0; padding: 1em; min-width: 0; overflow-wrap: anywhere; }
@@ -29,13 +29,13 @@
         <div data-role="content">
             <div class="content-primary">
                 <div class="sectionTitleContainer flex align-items-center">
-                    <h2 class="sectionTitle">Stream-Info</h2>
+                    <h2 class="sectionTitle" data-i18n="pageTitle">Stream Info</h2>
                 </div>
                 <div class="paperList si-error" role="alert" hidden></div>
-                <p class="si-empty fieldDescription" hidden>Zurzeit läuft keine Wiedergabe.</p>
-                <p class="si-loading fieldDescription">Wird geladen …</p>
+                <p class="si-empty fieldDescription" data-i18n="empty" hidden></p>
+                <p class="si-loading fieldDescription" data-i18n="loading"></p>
                 <div class="si-cards"></div>
-                <p class="fieldDescription">Bitraten sind Nennwerte: Durchschnitt laut Datei bzw. Zielvorgabe oder FFmpeg-Meldung. Gemessen wird der tatsächliche Netzwerkdurchsatz nicht. Aktualisierung etwa alle 3 Sekunden.</p>
+                <p class="fieldDescription" data-i18n="footer"></p>
             </div>
         </div>
     </div>

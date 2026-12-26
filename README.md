@@ -1,77 +1,93 @@
-# Jellyfin Stream-Info
+# Jellyfin Stream Info
 
-Kleines Jellyfin-Plugin (entwickelt und getestet mit **12.4**): Im Dashboard erscheint links unter
-*Plugins* der Eintrag **Stream-Info**. Die Seite zeigt je laufender Wiedergabe Gerät, Client,
-Benutzer, IP, Titel, Position, die Methode, Bitraten, Video und Audio (Quelle → Ziel), Untertitel,
-Transkodiergründe und den Fortschritt von FFmpeg. Aktualisierung etwa alle 3 Sekunden.
+**English** · [Deutsch](README.de.md)
 
-Das Plugin hat keine Einstellungen, keine eigenen Endpunkte und speichert nichts. Die Seite liest
-mit der Anmeldung des Admins `/Sessions` und je Titel einmal die Item-Details (Dateigröße,
-Gesamtbitrate). Wortlaut und Feldauswahl folgen dem Overlay *Wiedergabe-Informationen* des Players.
+A small Jellyfin plugin (built and tested with **12.4**) that adds **Stream Info** to the dashboard.
+For every active playback it shows device, client, user, IP, title, position, the playback method,
+bitrates, video and audio (source → target), subtitles, transcoding reasons and FFmpeg progress.
+It refreshes about every 3 seconds. The page is German if the Jellyfin web client is set to German,
+and English otherwise.
 
-## Was die Werte bedeuten – und was nicht
+No settings, no extra endpoints, nothing stored, no external requests. The page reads `/Sessions`
+with the signed-in administrator's session, plus the item details once per title.
 
-| Anzeige | Bedeutung |
+## Install from the plugin catalogue
+
+1. Dashboard → **Plugins** → **Manage Repositories** → add a repository with this URL:
+   `https://raw.githubusercontent.com/sensitron/jellyfin-stream-info/main/manifest.json`
+2. Back in **Plugins**, open **StreamInfo** and install it.
+3. Restart Jellyfin, reload the dashboard: **Stream Info** appears under *Plugins* in the sidebar.
+
+Newer versions from this repository are installed by Jellyfin's plugin update task
+(activated by a restart).
+
+### Moving from the hand-copied 1.0.0.0
+
+Install from the catalogue as above; do not delete anything first. After the install, the old
+version is marked *Superseded*; on the next restart Jellyfin deletes the folder
+`plugins/StreamInfo_1.0.0.0` and loads `plugins/StreamInfo_1.0.1.0` (tested on 12.4). The old
+folder must be writable by the user Jellyfin runs as.
+
+## Manual installation
+
+1. Download `StreamInfo_<version>.zip` from the releases and unpack it **into a folder**
+   `plugins/StreamInfo_<version>/` below Jellyfin's data folder (official Docker image:
+   `/config/plugins/`; on Unraid that is `<appdata>/plugins/`). The files are at the root of the zip.
+2. Folder and files must be **writable** by the user Jellyfin runs as, because Jellyfin writes to
+   `meta.json`. If they are not, **Jellyfin does not start at all** (reproduced in testing), e.g.
+   `chown -R --reference=<appdata>/plugins <appdata>/plugins/StreamInfo_<version>`.
+3. Restart Jellyfin.
+
+Uninstall: Dashboard → Plugins → StreamInfo → *Uninstall*, or delete the folder while Jellyfin is stopped.
+
+## What the values mean
+
+| Shown | Meaning |
 |---|---|
-| Direct Play | Die Datei geht unverändert an das Gerät. Es gilt die Bitrate der Datei. |
-| Remuxen | Bild und Ton werden kopiert, nur der Container wechselt. |
-| Audio-Transkodierung | Bild wird kopiert, Ton neu kodiert. |
-| Transkodierung | Das Bild wird neu kodiert. |
-| Serververarbeitung | Gerät meldet „Transcode“, der Server hat (noch) keine FFmpeg-Daten. |
-| Hardware | „Prozessor“ oder „Grafikeinheit (…)“ **laut Server-Einstellung**, kein Messwert der Auslastung. |
-| Fortschritt / Geschwindigkeit | Bis wohin FFmpeg die Datei verarbeitet hat; fps und Faktor zur Bildrate der Quelle. Hervorgehoben, wenn langsamer als die Quelle und weniger als 60 s Vorsprung. |
-| Vorsprung | Abstand zwischen FFmpeg und Wiedergabeposition. |
+| Direct Play | The file goes to the device unchanged. |
+| Determining … | The device reports direct play, but it is not confirmed yet (see below). |
+| Remuxing | Video and audio are copied, only the container changes. |
+| Audio transcoding | Video is copied, audio is re-encoded. |
+| Transcoding | The video is re-encoded. |
+| Server processing | The device reports "Transcode" but the server has no FFmpeg data (yet). |
+| Hardware | CPU or GPU **according to the server setting**, not a load measurement. |
+| Progress / speed | How far FFmpeg has got; fps and factor of the source frame rate. |
 
-- **Bitraten sind Nennwerte** (Durchschnitt der Datei, Zielvorgabe bzw. FFmpeg-Meldung), **kein
-  gemessener Netzwerkdurchsatz**. Das Ziel kann höher sein als die Quelle (z. B. HEVC → H264).
-- Die Methode beruht darauf, was das Gerät meldet. Jellyfin stuft „Transcode“ auf „DirectPlay“ um,
-  wenn kein FFmpeg-Auftrag (mehr) existiert; dann steht hier „Direct Play“.
-- Den Dynamikumfang der Ausgabe meldet der Server nicht. Er wird nur angezeigt, wenn die Quelle
-  SDR ist. Ob beim Kopieren Dolby-Vision-Metadaten entfernt werden, ist ebenfalls nicht erkennbar.
-- Werte aus dem Player (verlorene Bilder, Fenstergröße) kennt der Server nicht.
-- Ruft ein Nicht-Admin `/Sessions` ab, setzt Jellyfin die Hardwareangabe seiner eigenen Sitzung
-  intern auf „none“; bis zur nächsten FFmpeg-Meldung kann hier dann „Prozessor“ stehen
-  (aus dem Quellcode abgeleitet, nicht nachgestellt).
+- **Why "Determining …":** if a device reports "Transcode" at a moment when the server has no FFmpeg
+  job (start, seek, track change), Jellyfin rewrites that to "DirectPlay" and repeats it every second
+  until the device reports again. The page therefore shows *Direct Play* only after a later report
+  from the device confirms it (typically about 10 s), or after 30 s without any sign of FFmpeg.
+  A device that stays silent for more than 30 s in that state can still be shown wrongly.
+- **Subtitle burn-in is inferred, never reported.** With an image subtitle (PGS, VobSub, DVB) and a
+  re-encoded video the page says it is *probably* burned in; turning it off can avoid the video
+  transcode. It is not certain: a client that renders PGS itself does not need burn-in. For text
+  subtitles a hint appears only if the server names the subtitle codec as a reason; no hint does not
+  prove that nothing is burned in.
+- **Bitrates are nominal** (file average, target setting or FFmpeg), **not measured throughput**.
+- The server does not report the dynamic range of the output; it is only shown when the source is SDR.
+  Whether copying drops Dolby Vision metadata is not reported either.
 
-## Bauen
+## Jellyfin updates
 
-Benötigt .NET SDK 10, Python 3 (für das ZIP) und für die Tests Node.
+The plugin is built for 12.4 (`targetAbi 12.4.0.0`). Older servers do not load it and are not
+offered it in the catalogue. Newer servers load it; that has not been tested with a newer server,
+and changes to the web client or `/Sessions` could break the page.
+
+## Build and release
+
+.NET SDK 10.0.3xx (see `global.json`), Python 3, Node for the tests.
 
 ```bash
-node --test
-./build.sh        # dist/StreamInfo_1.0.0.0/ und dist/StreamInfo_1.0.0.0.zip
+node --test tests/*.test.mjs
+./build.sh            # builds dist/ and verifies the zip against the checksum in manifest.json
+./build.sh --update   # after code changes: writes the new checksum into manifest.json
 ```
 
-## Installation (Unraid, Image `jellyfin/jellyfin`)
+The build is reproducible: the same commit and SDK produce a byte-identical zip. A release is a tag
+`v<major.minor.patch>` with exactly `dist/StreamInfo_<version>.zip` attached; `manifest.json` on
+`main` must hold its MD5 (which is what Jellyfin checks).
 
-Der appdata-Ordner des Containers ist als `/config` eingebunden, Plugins liegen unter
-`/config/plugins/<Name>_<Version>/`.
+## Licence
 
-1. Ordner `dist/StreamInfo_1.0.0.0` (mit `Jellyfin.Plugin.StreamInfo.dll` und `meta.json`) nach
-   `<appdata>/plugins/` kopieren, z. B. `/mnt/user/appdata/jellyfin/plugins/StreamInfo_1.0.0.0/`.
-   Den `appdata`-Pfad vorher in den Container-Einstellungen nachsehen. (Das linuxserver-Image nutzt
-   eine andere Ordnerstruktur und ist nicht getestet.)
-2. **Besitzer prüfen:** Ordner und Dateien müssen für den Benutzer, unter dem der Container läuft,
-   **beschreibbar** sein, denn Jellyfin schreibt beim Start in die `meta.json`. Ist sie nicht
-   beschreibbar, **startet Jellyfin gar nicht** (im Test nachgestellt). Am einfachsten denselben
-   Besitzer wie bei den übrigen Ordnern unter `plugins/` setzen, z. B.
-   `chown -R --reference=<appdata>/plugins <appdata>/plugins/StreamInfo_1.0.0.0`.
-3. Container neu starten. Im Log steht `Loaded plugin: StreamInfo 1.0.0.0`.
-4. Dashboard neu laden → *Plugins* → **Stream-Info**.
-
-## Deinstallation
-
-Container stoppen, `<appdata>/plugins/StreamInfo_1.0.0.0` löschen, Container starten.
-
-## Jellyfin-Updates
-
-Das Plugin ist gegen 12.4 gebaut (`targetAbi 12.4.0.0`).
-
-- **Server neuer als targetAbi:** Jellyfin lädt das Plugin trotzdem. Geprüft ist das nur mit
-  herabgesetztem `targetAbi` auf 12.4 und im Quellcode, nicht mit einem neueren Server. Passt die
-  Schnittstelle dann nicht mehr, deaktiviert Jellyfin das Plugin; auch die Seite selbst kann durch
-  Änderungen am Web-Client oder an `/Sessions` brechen.
-- **Server älter als targetAbi:** Das Plugin wird nicht geladen (kein Menüeintrag).
-
-Nach einem Versionssprung: Paketversion `Jellyfin.Controller` in der `.csproj` anheben (daraus
-leitet `build.sh` das `targetAbi` ab), `<TargetFramework>` prüfen, neu bauen, neu installieren.
+[GPL-3.0-only](LICENSE). Field selection and wording follow the *Playback Info* overlay of
+[jellyfin-web](https://github.com/jellyfin/jellyfin-web) (GPL-2.0 or later).
