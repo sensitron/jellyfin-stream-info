@@ -12,7 +12,7 @@
         "changelog": "English and German UI; no premature \"Direct Play\" while the server is still undecided; subtitle forced/external flags and burn-in hint; audio profile no longer repeated; installable from this repository.",
         "targetAbi": "12.4.0.0",
         "sourceUrl": "https://github.com/sensitron/jellyfin-stream-info/releases/download/v1.0.1/StreamInfo_1.0.1.0.zip",
-        "checksum": "b2e3d2cd08c622e38afcc025500ef4e2",
+        "checksum": "098b1b00c2225e0c1feaca7dd47762d1",
         "timestamp": "2026-12-26T18:00:00Z"
       }
     ]

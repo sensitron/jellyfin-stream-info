@@ -41,13 +41,14 @@ meta.update(
 shutil.copyfile(root / "LICENSE", out / "LICENSE")
 
 # Dateien liegen an der Wurzel: Jellyfin entpackt nach plugins/<name>_<version>/.
+# Unkomprimiert, damit die Prüfsumme nicht von der zlib des Rechners abhängt.
 archive = root / "dist" / f"{name}.zip"
 with zipfile.ZipFile(archive, "w") as z:
     for file in (dll, "meta.json", "LICENSE"):
         info = zipfile.ZipInfo(file, date_time=(1980, 1, 1, 0, 0, 0))
         info.create_system = 3
         info.external_attr = 0o100644 << 16
-        z.writestr(info, (out / file).read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        z.writestr(info, (out / file).read_bytes(), compress_type=zipfile.ZIP_STORED)
 
 checksum = hashlib.md5(archive.read_bytes()).hexdigest()
 if "--update" in sys.argv:

@@ -56,11 +56,13 @@ Uninstall: Dashboard → Plugins → StreamInfo → *Uninstall*, or delete the f
 - **Why "Determining …":** if a device reports "Transcode" at a moment when the server has no FFmpeg
   job (start, seek, track change), Jellyfin rewrites that to "DirectPlay" and repeats it every second
   until the device reports again. The page therefore shows *Direct Play* only after a later report
-  from the device confirms it (typically about 10 s), or after 30 s without any sign of FFmpeg.
+  from the device confirms it (typically about 10 s), or after 30 s without any sign of FFmpeg. A change of audio track, subtitle track or media
+  source, or a pause in the page's polling (hidden tab, failed requests), starts this over.
   A device that stays silent for more than 30 s in that state can still be shown wrongly.
 - **Subtitle burn-in is inferred, never reported.** With an image subtitle (PGS, VobSub, DVB) and a
-  re-encoded video the page says it is *probably* burned in; turning it off can avoid the video
-  transcode. It is not certain: a client that renders PGS itself does not need burn-in. For text
+  re-encoded video the page says it is *probably* burned in. If no reported reason forces the video
+  transcode by itself, it adds that turning subtitles off may avoid it (there can be other causes).
+  It is not certain: a client that renders PGS itself does not need burn-in. For text
   subtitles a hint appears only if the server names the subtitle codec as a reason; no hint does not
   prove that nothing is burned in.
 - **Bitrates are nominal** (file average, target setting or FFmpeg), **not measured throughput**.

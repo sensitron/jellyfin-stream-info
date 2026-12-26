@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     REASON_KEYS, STRINGS, activeSessions, audioCodecText, buildCard, burnIn, formatBitrate, formatDuration, formatSize,
-    hardwareText, languageName, playMethod, progress, reasonTexts, settleSession, subtitleText, titleText, uiLanguage, videoRangeText
+    hardwareText, languageName, playMethod, progress, reasonTexts, settleSession, settleSessions, subtitleText, titleText, uiLanguage, videoRangeText
 } from '../Jellyfin.Plugin.StreamInfo/Web/streamInfo.js';
 import { readFileSync } from 'node:fs';
 
@@ -227,8 +227,8 @@ test('Einbrennen wird nur als Folgerung und nur beim Neukodieren genannt', () =>
     const image = { IsTextSubtitleStream: false };
     const text = { IsTextSubtitleStream: true };
     const reason = ['SubtitleCodecNotSupported'];
-    assert.equal(burnIn(image, reason, 'video'), 'noteBurnLikely');
-    assert.equal(burnIn(image, [], 'video'), 'noteBurnLikely');
+    assert.equal(burnIn(image, reason, 'video'), 'noteBurnLikelyAdvice');
+    assert.equal(burnIn(image, [], 'video'), 'noteBurnLikelyAdvice');
     assert.equal(burnIn(text, reason, 'video'), 'noteBurnPossible');
     assert.equal(burnIn(text, [], 'video'), null);
     assert.equal(burnIn({}, [], 'video'), null);
@@ -250,8 +250,7 @@ test('Direct Play erst nach Bestätigung durch eine spätere Meldung', () => {
 test('ohne weitere Meldung gilt Direct Play nach 30 Sekunden', () => {
     const memory = new Map();
     const at = (ms) => playMethod(settleSession(memory, session({ PlayState: { PlayMethod: 'DirectPlay' }, LastPlaybackCheckIn: 'a' }), ms), true).kind;
-    assert.equal(at(0), 'determining');
-    assert.equal(at(27000), 'determining');
+    for (let ms = 0; ms < 30000; ms += 3000) assert.equal(at(ms), 'determining', String(ms));
     assert.equal(at(30000), 'direct');
 });
 
@@ -265,9 +264,9 @@ test('umgeschriebene Meldung: laufender FFmpeg zählt, Lücken werden überbrüc
     assert.equal(kind(3000, transcoding()), 'video');
     assert.equal(kind(6000, undefined), 'video'); // gerade gelöscht, letzter Stand
     assert.equal(kind(9000, undefined), 'determining');
-    assert.equal(kind(30000, undefined), 'determining'); // Uhr läuft erst seit 9000
-    assert.equal(kind(31000, transcoding()), 'video');
-    assert.equal(at(32000, undefined).TranscodingInfo.VideoCodec, 'h264');
+    assert.equal(kind(15000, undefined), 'determining');
+    assert.equal(kind(18000, transcoding()), 'video');
+    assert.equal(at(19000, undefined).TranscodingInfo.VideoCodec, 'h264');
 });
 
 test('nach einer Transkodierung muss Direct Play neu bestätigt werden', () => {
@@ -275,10 +274,10 @@ test('nach einer Transkodierung muss Direct Play neu bestätigt werden', () => {
     const at = (ms, checkIn, method, info) => playMethod(settleSession(memory,
         session({ PlayState: { PlayMethod: method }, LastPlaybackCheckIn: checkIn, TranscodingInfo: info }), ms), true).kind;
     at(0, 'a', 'DirectPlay');
-    assert.equal(at(10000, 'b', 'DirectPlay'), 'direct');
-    assert.equal(at(13000, 'c', 'Transcode', transcoding()), 'video');
-    assert.equal(at(20000, 'd', 'DirectPlay'), 'determining');
-    assert.equal(at(30000, 'e', 'DirectPlay'), 'direct');
+    assert.equal(at(6000, 'b', 'DirectPlay'), 'direct');
+    assert.equal(at(9000, 'c', 'Transcode', transcoding()), 'video');
+    assert.equal(at(15000, 'd', 'DirectPlay'), 'determining');
+    assert.equal(at(21000, 'e', 'DirectPlay'), 'direct');
 });
 
 test('Karte im unbestätigten Zustand behauptet nichts', () => {
@@ -313,7 +312,7 @@ test('Android TV: PGS ohne Untertitel-Grund gilt als wahrscheinlich eingebrannt'
             { Type: 'Subtitle', Index: 3, Codec: 'PGSSUB', Language: 'ger', IsTextSubtitleStream: false }] },
         TranscodingInfo: transcoding({ TranscodeReasons: ['AudioCodecNotSupported', 'ContainerBitrateExceedsLimit'] })
     }), undefined, 'de');
-    assert.equal(card.note, STRINGS.de.noteBurnLikely);
+    assert.equal(card.note, STRINGS.de.noteBurnLikelyAdvice);
 });
 
 test('Remux: DV 8.1 mit HDR10+, EAC3 kopiert, SRT, nur VideoRangeTypeNotSupported', () => {
@@ -338,4 +337,57 @@ test('Android TV: ohne Untertitel wird das Video kopiert, kein Hinweis', () => {
     }), undefined, 'de');
     assert.equal(card.badge.label, 'Audio-Transkodierung');
     assert.equal(card.note, STRINGS.de.noteDolbyVision);
+});
+
+const direct = (extra = {}, checkIn = 'a') => session({ LastPlaybackCheckIn: checkIn,
+    PlayState: { PlayMethod: 'DirectPlay', MediaSourceId: 'm1', AudioStreamIndex: 1, SubtitleStreamIndex: -1, ...extra } });
+// Abrufe alle 3 s bis einschließlich "until"; Ergebnis des letzten.
+const poll = (memory, from, until, make) => {
+    let kind;
+    for (let t = from; t <= until; t += 3000) kind = playMethod(settleSessions(memory, [make(t)], t)[0], true).kind;
+    return kind;
+};
+
+test('Spur- oder Quellenwechsel beginnt wieder bei "Wird ermittelt"', () => {
+    for (const change of [{ AudioStreamIndex: 2 }, { SubtitleStreamIndex: 3 }, { MediaSourceId: 'm2' }]) {
+        const memory = new Map();
+        assert.equal(poll(memory, 0, 30000, () => direct()), 'direct');
+        assert.equal(poll(memory, 33000, 33000, () => direct(change)), 'determining');
+    }
+});
+
+test('gemerkte FFmpeg-Daten gelten nicht über einen Spurwechsel hinweg', () => {
+    const memory = new Map();
+    const running = direct();
+    running.TranscodingInfo = transcoding();
+    assert.equal(poll(memory, 0, 0, () => running), 'video');
+    assert.equal(poll(memory, 3000, 3000, () => direct({ AudioStreamIndex: 2 })), 'determining');
+});
+
+test('beendete Wiedergabe wird vergessen, ein Neustart beginnt neu', () => {
+    const memory = new Map();
+    assert.equal(poll(memory, 0, 30000, () => direct()), 'direct');
+    settleSessions(memory, [], 33000);
+    assert.equal(memory.size, 0);
+    assert.equal(poll(memory, 36000, 36000, () => direct()), 'determining');
+});
+
+test('Zeit ohne Abrufe zählt nicht, auch ein bestätigter Stand verfällt', () => {
+    const memory = new Map();
+    assert.equal(poll(memory, 0, 0, () => direct()), 'determining');
+    assert.equal(poll(memory, 60000, 60000, () => direct({}, 'b')), 'determining');
+    assert.equal(poll(memory, 63000, 87000, () => direct({}, 'b')), 'determining');
+    assert.equal(poll(memory, 90000, 90000, () => direct({}, 'b')), 'direct');
+    assert.equal(poll(memory, 120000, 120000, () => direct({}, 'b')), 'determining');
+});
+
+test('Einbrenn-Hinweis ohne Rat, wenn ein Videogrund das Neukodieren erklärt', () => {
+    const image = { IsTextSubtitleStream: false };
+    for (const reason of ['VideoCodecNotSupported', 'VideoRangeTypeNotSupported', 'VideoProfileNotSupported', 'VideoLevelNotSupported',
+        'VideoBitDepthNotSupported', 'VideoResolutionNotSupported', 'RefFramesNotSupported', 'InterlacedVideoNotSupported']) {
+        assert.equal(burnIn(image, ['AudioCodecNotSupported', reason], 'video'), 'noteBurnLikely', reason);
+    }
+    assert.equal(burnIn(image, 'AudioCodecNotSupported, ContainerBitrateExceedsLimit', 'video'), 'noteBurnLikelyAdvice');
+    assert.doesNotMatch(STRINGS.de.noteBurnLikely, /Ohne/);
+    assert.doesNotMatch(STRINGS.en.noteBurnLikely, /off/);
 });

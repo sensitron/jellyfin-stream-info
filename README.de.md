@@ -58,11 +58,13 @@ Jellyfin löschen.
   FFmpeg-Auftrag hat (Start, Sprung, Spurwechsel), schreibt Jellyfin das auf „DirectPlay“ um und
   wiederholt es sekündlich, bis das Gerät erneut meldet. Die Seite zeigt *Direct Play* deshalb erst,
   wenn eine spätere Meldung des Geräts das bestätigt (meist nach rund 10 s), oder nach 30 s ohne jedes
-  Zeichen von FFmpeg. Meldet ein Gerät in diesem Zustand länger als 30 s nichts, kann die Anzeige
+  Zeichen von FFmpeg. Ein Wechsel von Tonspur, Untertitelspur oder Quelle oder eine
+  Pause beim Abrufen (verdeckter Tab, Fehler) beginnt das neu. Meldet ein Gerät in diesem Zustand länger als 30 s nichts, kann die Anzeige
   trotzdem falsch sein.
 - **Das Einbrennen von Untertiteln ist eine Folgerung, der Server meldet es nicht.** Bei einem
   Bild-Untertitel (PGS, VobSub, DVB) und neu kodiertem Video heißt es, er werde *wahrscheinlich*
-  eingebrannt; ihn abzuschalten kann die Videotranskodierung vermeiden. Sicher ist das nicht: Ein
+  eingebrannt. Nennt der Server keinen Grund, der das Neukodieren allein erzwingt, steht dabei, dass
+  Abschalten es vermeiden kann (es kann auch andere Ursachen haben). Sicher ist das nicht: Ein
   Client, der PGS selbst darstellt, braucht kein Einbrennen. Bei Text-Untertiteln erscheint ein
   Hinweis nur, wenn der Server den Untertitelcodec als Grund nennt; fehlt er, ist Einbrennen nicht
   ausgeschlossen.

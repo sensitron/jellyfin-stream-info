@@ -67,7 +67,8 @@ export const STRINGS = {
         notePending: 'Noch keine FFmpeg-Daten vom Server – kann Remux oder Transkodierung sein.',
         noteClientOnly: 'Laut Meldung des Geräts; der Server meldet keinen FFmpeg-Lauf.',
         noteDolbyVision: 'Beim Kopieren kann der Server Dolby-Vision-Metadaten entfernen; das wird nicht gemeldet.',
-        noteBurnLikely: 'Die Untertitel werden wahrscheinlich ins Bild eingebrannt. Ohne Untertitel muss das Video eventuell nicht neu kodiert werden.',
+        noteBurnLikely: 'Die Untertitel werden wahrscheinlich ins Bild eingebrannt.',
+        noteBurnLikelyAdvice: 'Die Untertitel werden wahrscheinlich ins Bild eingebrannt. Ohne Untertitel muss das Video eventuell nicht neu kodiert werden; es kann aber auch andere Ursachen haben.',
         noteBurnPossible: 'Der Untertitel wird möglicherweise ins Bild eingebrannt, das bremst die Transkodierung. Der Server meldet das nicht.',
         ContainerNotSupported: 'Der Container wird nicht unterstützt',
         VideoCodecNotSupported: 'Der Videocodec wird nicht unterstützt',
@@ -156,7 +157,8 @@ export const STRINGS = {
         notePending: 'No FFmpeg data from the server yet – this can be remuxing or transcoding.',
         noteClientOnly: 'As reported by the device; the server reports no FFmpeg process.',
         noteDolbyVision: 'When copying, the server may remove Dolby Vision metadata; this is not reported.',
-        noteBurnLikely: 'The subtitles are probably being burned into the picture. Turning them off can avoid re-encoding the video.',
+        noteBurnLikely: 'The subtitles are probably being burned into the picture.',
+        noteBurnLikelyAdvice: 'The subtitles are probably being burned into the picture. Turning them off may avoid re-encoding the video, but there can be other causes.',
         noteBurnPossible: 'The subtitle may be burned into the picture, which slows down transcoding. The server does not report this.',
         ContainerNotSupported: 'The container is not supported',
         VideoCodecNotSupported: 'The video codec is not supported',
@@ -218,6 +220,9 @@ export const REASON_KEYS = [
     'UnknownAudioStreamInfo',
     'DirectPlayError'
 ];
+
+// ContainerBitrateExceedsLimit fehlt bewusst: Damit kopiert der Server das Video oft trotzdem.
+const VIDEO_REASONS = new Set(REASON_KEYS.filter((key) => /^(Video|UnknownVideo)|^(RefFrames|Anamorphic|Interlaced)/.test(key)));
 
 /** Der Web-Client setzt <html lang> auf seine Anzeigesprache (Benutzereinstellung, sonst Browser). */
 export function uiLanguage(culture) {
@@ -316,11 +321,15 @@ export function subtitleText(stream, lang = 'en') {
  * SubtitleCodecNotSupported setzt der StreamBuilder nur in der Direct-Play-Prüfung; sie entfällt
  * z. B. bei überschrittenem Bitratenlimit. Bild-Untertitel bei neu kodiertem Video werden deshalb
  * als "wahrscheinlich" eingebrannt gemeldet (Ausnahme: ein Client rendert PGS selbst). Text-
- * Untertitel: nur mit diesem Grund "möglich", sonst keine Aussage.
+ * Untertitel: nur mit diesem Grund "möglich", sonst keine Aussage. Der Rat, Untertitel abzuschalten,
+ * entfällt, wenn ein gemeldeter Grund für sich schon das Neukodieren erzwingen kann.
  */
 export function burnIn(stream, reasons, kind) {
     if (kind !== 'video' || !stream) return null;
-    if (stream.IsTextSubtitleStream === false) return 'noteBurnLikely';
+    if (stream.IsTextSubtitleStream === false) {
+        const list = Array.isArray(reasons) ? reasons : String(reasons || '').split(',');
+        return list.some((r) => VIDEO_REASONS.has(String(r).trim())) ? 'noteBurnLikely' : 'noteBurnLikelyAdvice';
+    }
     return reasonTexts(reasons).includes(STRINGS.en.SubtitleCodecNotSupported) ? 'noteBurnPossible' : null;
 }
 
@@ -362,6 +371,8 @@ export function playMethod(session, hasVideo, lang = 'en') {
 const HOLD_MS = 5000;
 const CONFIRM_MS = 5000;
 const CONFIRM_FALLBACK_MS = 30000;
+// Liegen die Abrufe weiter auseinander (Tab verdeckt, Fehler), wurde dazwischen nichts beobachtet.
+const GAP_MS = 8000;
 
 /**
  * "DirectPlay" ist nicht sofort glaubwürdig: Meldet der Client "Transcode", während kein FFmpeg-Job
@@ -369,12 +380,20 @@ const CONFIRM_FALLBACK_MS = 30000;
  * diese Meldung sekündlich, bis der Client wieder selbst meldet (PlaystateController.ValidatePlayMethod,
  * SessionInfo.StartAutomaticProgress). Dabei wird TranscodingInfo abwechselnd gelöscht und von FFmpeg
  * neu gesetzt. LastPlaybackCheckIn ändert sich nur bei echten Meldungen des Clients.
- * memory: Map, die der Aufrufer zwischen den Abrufen behält.
+ * memory: Map, die der Aufrufer zwischen den Abrufen behält. Wechseln Quelle, Ton- oder Untertitelspur
+ * oder liegt eine Beobachtungslücke dazwischen, beginnt die Bestätigung neu. Die PlaySessionId
+ * liefert /Sessions nicht.
  */
 export function settleSession(memory, session, now) {
     const key = `${session.Id}|${session.NowPlayingItem?.Id}`;
-    const state = memory.get(key) || {};
-    memory.set(key, state);
+    const playState = session.PlayState || {};
+    const signature = JSON.stringify([playState.MediaSourceId, playState.AudioStreamIndex, playState.SubtitleStreamIndex]);
+    let state = memory.get(key);
+    if (!state || state.signature !== signature || now - state.seenAt > GAP_MS) {
+        state = { signature };
+        memory.set(key, state);
+    }
+    state.seenAt = now;
     const method = session.PlayState?.PlayMethod;
     const info = session.TranscodingInfo;
     const live = info && (info.Framerate != null || info.CompletionPercentage != null);
@@ -401,6 +420,15 @@ export function settleSession(memory, session, now) {
     state.checkIn = session.LastPlaybackCheckIn;
     state.confirmed = (newReport && waited >= CONFIRM_MS) || waited >= CONFIRM_FALLBACK_MS;
     return state.confirmed ? session : as('Determining', null);
+}
+
+/** settleSession für alle Sitzungen eines Abrufs; Stände nicht mehr laufender Wiedergaben entfallen. */
+export function settleSessions(memory, sessions, now) {
+    const keys = new Set(sessions.map((s) => `${s.Id}|${s.NowPlayingItem?.Id}`));
+    for (const key of memory.keys()) {
+        if (!keys.has(key)) memory.delete(key);
+    }
+    return sessions.map((s) => settleSession(memory, s, now));
 }
 
 export function titleText(item) {
@@ -706,11 +734,9 @@ export default function StreamInfoController(view) {
     function render(sessions) {
         const lang = language();
         applyStaticTexts(lang);
-        const active = activeSessions(sessions);
+        const active = settleSessions(playMemory, activeSessions(sessions), Date.now());
         const seen = new Set();
-        const now = Date.now();
-        active.forEach((raw, position) => {
-            const session = settleSession(playMemory, raw, now);
+        active.forEach((session, position) => {
             const model = buildCard(session, loadItem(session.NowPlayingItem.Id), lang);
             let card = cards.get(model.key);
             if (!card) {
